@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visor de peinados · BLUE LOCK DREAMS 3D</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1220;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#bar{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#0f172acc;backdrop-filter:blur(6px);border-bottom:1px solid #1e293b;z-index:5;font-size:12px}
+#bar button,#bar select,#bar input{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-size:12px}
+#bar button:hover{background:#334155}
+#bar button.on{background:#0e7490;border-color:#22d3ee}
+#bar b{color:#67e8f9}
+#info{position:absolute;left:10px;bottom:10px;max-width:min(360px,92vw);background:#0f172ae6;border:1px solid #334155;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.5;display:none;z-index:5}
+#info h3{margin:0 0 4px;font-size:14px}
+#info code{background:#1e293b;padding:1px 5px;border-radius:4px;color:#fde68a}
+#hint{position:absolute;right:10px;bottom:10px;color:#64748b;font-size:11px;text-align:right;z-index:4}
+#err{position:absolute;inset:60px 20px auto 20px;color:#fecaca;background:#7f1d1dcc;padding:10px;border-radius:8px;display:none;z-index:9;font-size:12px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar">
+  <b>Visor de peinados</b>
+  <input id="q" placeholder="Buscar personaje…" size="14">
+  <select id="filt">
+    <option value="all">Todos</option>
+    <option value="shape">Con forma propia</option>
+    <option value="noshape">Sin forma propia (cúpula clásica)</option>
+    <option value="bronze">🥉 Bronce</option><option value="silver">🥈 Plata</option><option value="gold">🥇 Oro</option><option value="special">⬛ Especial</option>
+  </select>
+  <span>Vista:</span>
+  <button data-yaw="0">Frente</button><button data-yaw="90">Lado</button><button data-yaw="180">Espalda</button><button data-yaw="270">Lado 2</button>
+  <button id="spin">Girar</button>
+  <button id="heads">Solo cabezas</button>
+  <button id="reset">Restablecer cámara</button>
+  <span id="count"></span>
+</div>
+<div id="info"></div>
+<div id="hint">Arrastra: rotar cámara · Rueda: zoom · Clic derecho / Mayús+arrastrar: mover · Clic en un personaje: acercar</div>
+<div id="err"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Escena propia: los modelos del juego se agregan a `scene` (la usa modelos-3d.js)
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+let cameraMode = 0; // por compatibilidad con scripts del juego
+window.addEventListener('error', e => { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent += (e.message || e.error) + '\n'; });
+</script>
+<div id="dragIndicator" style="display:none"><div class="di-line"></div><div class="di-label"></div></div>
+<script src="js/config.js"></script>
+<script src="js/jugadores-datos.js"></script>
+<script src="js/plantillas-clubes.js"></script>
+<script src="js/cartas.js"></script>
+<script src="js/quimica.js"></script>
+<script src="js/materiales-uniformes.js"></script>
+<script src="js/cabello.js"></script>
+<script src="js/modelos-3d.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
+
+scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.95); key.position.set(10, 30, 30); scene.add(key);
+const rim = new THREE.DirectionalLight(0x60a5fa, 0.4); rim.position.set(-20, 10, -20); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 1 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+// ---- Personajes ----
+const SPACING = 3.4, COLS = 10;
+let entries = [];   // { c, root, label, x, z, tier, shape }
+function nameSprite(text, color) {
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 72;
+    const g = cv.getContext('2d');
+    g.fillStyle = 'rgba(15,23,42,.85)'; g.fillRect(0, 0, 384, 72);
+    g.strokeStyle = color; g.lineWidth = 4; g.strokeRect(2, 2, 380, 68);
+    g.fillStyle = color; g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 192, 38);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+    sp.scale.set(3.0, 0.56, 1);
+    return sp;
+}
+function buildAll() {
+    const list = Object.values(characterDB).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+    list.forEach(c => {
+        let built;
+        try { built = buildPlayer3DMesh({ charData: c, isGK: !!c.isGK, team: 'blue' }); }
+        catch (e) { console.warn('No se pudo armar', c.id, e); return; }
+        if (built.labelSprite) built.root.remove(built.labelSprite);
+        const tier = cardTier(c.grl);
+        const label = nameSprite(`${tier.icon} ${c.name}`, tier.text);
+        scene.add(label);
+        entries.push({ c, root: built.root, label, tier, shape: c.hairShape || (typeof HAIR_SHAPE_BY_ID !== 'undefined' && HAIR_SHAPE_BY_ID[c.id]) || null });
+    });
+}
+let yaw = 0, spinning = false, headsOnly = false;
+function layout() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const f = document.getElementById('filt').value;
+    let n = 0;
+    entries.forEach(e => {
+        let ok = !q || e.c.name.toLowerCase().includes(q) || e.c.id.includes(q) || (e.c.short || '').toLowerCase().includes(q);
+        if (f === 'shape') ok = ok && !!e.shape;
+        else if (f === 'noshape') ok = ok && !e.shape;
+        else if (['bronze', 'silver', 'gold', 'special'].includes(f)) ok = ok && e.tier.id === f;
+        e.visible = ok;
+        e.root.visible = ok; e.label.visible = ok;
+        if (ok) { e.x = (n % COLS) * SPACING; e.z = Math.floor(n / COLS) * SPACING * 1.15; n++; }
+    });
+    entries.forEach(e => { if (e.visible) { e.root.position.set(e.x, 0, e.z); e.label.position.set(e.x, headsOnly ? 4.1 : 5.0, e.z); } });
+    document.getElementById('count').textContent = `${n} personajes`;
+    resetCamera();
+}
+
+// ---- Cámara orbital ----
+const target = new THREE.Vector3(), cam = { theta: 0.0, phi: 1.25, dist: 40 };
+function gridCenter() {
+    const vis = entries.filter(e => e.visible);
+    if (!vis.length) return new THREE.Vector3();
+    const xs = vis.map(e => e.x), zs = vis.map(e => e.z);
+    return new THREE.Vector3((Math.min(...xs) + Math.max(...xs)) / 2, headsOnly ? 3.0 : 2.4, (Math.min(...zs) + Math.max(...zs)) / 2);
+}
+function resetCamera() {
+    target.copy(gridCenter());
+    const vis = entries.filter(e => e.visible);
+    const w = vis.length ? Math.max(...vis.map(e => e.x)) - Math.min(...vis.map(e => e.x)) : 0;
+    const d = vis.length ? Math.max(...vis.map(e => e.z)) - Math.min(...vis.map(e => e.z)) : 0;
+    cam.theta = 0; cam.phi = headsOnly ? 1.4 : 1.3;
+    cam.dist = Math.max(14, Math.max(w * 0.75, (headsOnly ? 8 : w * 0.5) + d * 0.9));
+}
+function updateCamera() {
+    camera.position.set(
+        target.x + cam.dist * Math.sin(cam.phi) * Math.sin(cam.theta),
+        target.y + cam.dist * Math.cos(cam.phi),
+        target.z + cam.dist * Math.sin(cam.phi) * Math.cos(cam.theta));
+    camera.lookAt(target);
+}
+let drag = null;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey, moved: 0 }; canvas.style.cursor = 'grabbing'; });
+canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (drag.pan) {
+        const s = cam.dist * 0.0016;
+        target.x -= Math.cos(cam.theta) * dx * s; target.z += Math.sin(cam.theta) * dx * s; target.y += dy * s;
+    } else { cam.theta -= dx * 0.006; cam.phi = Math.max(0.2, Math.min(1.7, cam.phi - dy * 0.005)); }
+});
+canvas.addEventListener('pointerup', e => { if (drag && drag.moved < 5 && !drag.pan) pick(e); drag = null; canvas.style.cursor = 'grab'; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(3, Math.min(120, cam.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
+
+// ---- Selección ----
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let selected = null;
+function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    let best = null, bd = 1e9;
+    entries.filter(x => x.visible).forEach(en => {
+        const hits = ray.intersectObject(en.root, true);
+        if (hits.length && hits[0].distance < bd) { bd = hits[0].distance; best = en; }
+    });
+    if (best) select(best);
+}
+function select(en) {
+    selected = en;
+    target.set(en.x, 3.0, en.z); cam.dist = 6.5; cam.phi = 1.4;
+    const info = document.getElementById('info');
+    const c = en.c;
+    info.style.display = 'block';
+    info.innerHTML = `<h3 style="color:${en.tier.text}">${en.tier.icon} ${c.name} <small>(${c.grl})</small></h3>
+        id: <code>${c.id}</code> · forma: <code>${en.shape || 'cúpula clásica'}</code><br>
+        color: <code>${(HAIR_COLOR_BY_ID[c.id] && HAIR_COLOR_BY_ID[c.id].hair) || c.hair}</code>
+        ${(HAIR_COLOR_BY_ID[c.id] && HAIR_COLOR_BY_ID[c.id].hairSecondary) || c.hairSecondary ? ' / <code>' + ((HAIR_COLOR_BY_ID[c.id] && HAIR_COLOR_BY_ID[c.id].hairSecondary) || c.hairSecondary) + '</code>' : ''}<br>
+        Para cambiarlo: <code>HAIR_SHAPE_BY_ID.${c.id} = '...'</code> en <code>js/cabello.js</code>.<br>
+        Formas: <code>${Object.keys(HAIR_SHAPES).join(', ')}, mohawk_mullet</code>`;
+}
+
+// ---- UI ----
+document.getElementById('q').addEventListener('input', layout);
+document.getElementById('filt').addEventListener('change', layout);
+document.querySelectorAll('[data-yaw]').forEach(b => b.addEventListener('click', () => { yaw = (+b.dataset.yaw) * Math.PI / 180; spinning = false; document.getElementById('spin').classList.remove('on'); }));
+document.getElementById('spin').addEventListener('click', e => { spinning = !spinning; e.target.classList.toggle('on', spinning); });
+document.getElementById('heads').addEventListener('click', e => { headsOnly = !headsOnly; e.target.classList.toggle('on', headsOnly); layout(); });
+document.getElementById('reset').addEventListener('click', () => { document.getElementById('info').style.display = 'none'; resetCamera(); });
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+function frame() {
+    if (spinning) yaw += 0.012;
+    entries.forEach(e => { if (e.visible) e.root.rotation.y = yaw; });
+    updateCamera();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+}
+buildAll(); layout(); frame();
+</script>
+</body>
+</html>

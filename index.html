@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BLUE LOCK: DREAMS 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- Contenedor 3D -->
+    <div id="gameContainer"></div>
+
+    <!-- Aviso de girar a horizontal en móviles verticales -->
+    <div id="rotatePrompt" class="fixed inset-0 z-[70] bg-gray-950/95 hidden flex-col items-center justify-center text-center p-6 pointer-events-auto">
+        <div class="text-5xl mb-4 animate-bounce">📱🔄</div>
+        <h2 class="text-xl font-black text-blue-400 uppercase tracking-wider mb-2">Gira tu dispositivo</h2>
+        <p class="text-sm text-gray-300 max-w-xs mb-5">Para jugar cómodamente con el joystick y controles táctiles, coloca tu pantalla en modo horizontal.</p>
+        <button id="dismissRotateBtn" type="button" onclick="document.getElementById('rotatePrompt').style.setProperty('display', 'none', 'important');" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-7 rounded-full text-sm border border-blue-400 active:scale-95">
+            Continuar de todos modos
+        </button>
+    </div>
+
+    <!-- Aviso de pérdida de contexto WebGL -->
+    <div id="webglLostOverlay" class="fixed inset-0 z-[65] bg-gray-950/95 hidden flex-col items-center justify-center text-center p-6">
+        <h2 class="text-2xl font-black text-amber-400 uppercase tracking-wider mb-2">Restaurando gráficos 3D...</h2>
+        <p class="text-sm text-gray-300">El sistema suspendió la tarjeta gráfica temporalmente. Reanudando partida.</p>
+    </div>
+
+    <!-- Menú Pre-Match -->
+    <div id="preMatchMenu" class="fixed inset-0 z-50 bg-gray-950/95 flex flex-col items-center justify-center text-white p-4 sm:p-6 overflow-y-auto safe-top safe-sides" style="touch-action: pan-y;">
+        <div class="text-center mb-4">
+            <span class="px-3 py-1 bg-blue-500/20 border border-blue-400/40 rounded-full text-xs font-bold tracking-widest text-blue-300 uppercase">Proyecto Egoísta • WebGL 3D</span>
+            <h1 class="text-3xl sm:text-5xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-indigo-400 mt-2 pb-1 tracking-tight">
+                BLUE LOCK: DREAMS 3D
+            </h1>
+        </div>
+        
+        <div class="bg-gray-900/90 backdrop-blur p-4 sm:p-6 rounded-2xl shadow-2xl w-full max-w-3xl border border-blue-900/60">
+            <div id="wizSteps" class="flex gap-1 mb-4">
+                <div class="wiz-step on" data-st="0">1 · Partida</div>
+                <div class="wiz-step" data-st="1">2 · Tu equipo</div>
+                <div class="wiz-step" data-st="2">3 · Rival</div>
+                <div class="wiz-step" data-st="3">4 · Confirmar</div>
+            </div>
+
+            <!-- PASO 1: PARTIDA -->
+            <div id="pageMode">
+<!-- Selector de modalidad -->
+                <div class="flex justify-center gap-2 mb-2">
+                    <button id="gmFree" type="button">🎮 Libre / Arcade</button>
+                    <button id="gmElim" type="button">🏆 Eliminatorias</button>
+                </div>
+                <div id="elimHint" class="hidden mb-4 text-center text-[11px] sm:text-xs text-amber-200/90 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2">
+                    Elige <b>3 egoístas</b>. Si ganas, fichas a un jugador del rival (hasta 5 y juegas la <b>final contra el Top 5 Mundial</b>).
+                    Si pierdes, pierdes un jugador; con 2 jugadores, otra derrota es <b>Game Over</b>.
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                    <div>
+                        <label class="block text-gray-400 mb-1.5 text-xs font-bold uppercase tracking-wider text-center">Modo de Juego</label>
+                        <select id="modeSelect" class="bg-gray-800 text-white p-2.5 rounded-xl border border-gray-700 w-full outline-none focus:border-blue-400 transition-colors font-semibold text-xs sm:text-sm">
+                            <option value="2">2 vs 2</option>
+                            <option value="3">3 vs 3</option>
+                            <option value="4">4 vs 4</option>
+                            <option value="5">5 vs 5</option>
+                            <option value="7">7 vs 7</option>
+                            <option value="11">11 vs 11</option>
+                            <option value="test">Test 1v0</option>
+                        </select>
+                        <select id="controlSelect" class="mt-1.5 bg-gray-800 text-white p-1.5 rounded-xl border border-gray-700 w-full outline-none focus:border-blue-400 transition-colors font-semibold text-[11px] sm:text-xs">
+                            <option value="human">🎮 Jugador vs IA</option>
+                            <option value="ai">🤖 IA vs IA</option>
+                            <option value="pvp">👥 PVP</option>
+                        </select>
+                        <label class="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-300 cursor-pointer"><input id="replayChk" type="checkbox" checked class="accent-red-500"> 🔁 Repetición de goles</label>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1.5 text-xs font-bold uppercase tracking-wider text-center">Nivel Rival</label>
+                        <select id="difficultySelect" class="bg-gray-800 text-white p-2.5 rounded-xl border border-gray-700 w-full outline-none focus:border-red-400 transition-colors font-semibold text-xs sm:text-sm">
+                            <option value="facil">Fácil</option>
+                            <option value="medio">Medio</option>
+                            <option value="dificil">Difícil</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1.5 text-xs font-bold uppercase tracking-wider text-center">Tu Uniforme</label>
+                        <select id="kitSelect" class="bg-gray-800 text-cyan-300 p-2.5 rounded-xl border border-gray-700 w-full outline-none focus:border-cyan-400 transition-colors font-semibold text-xs sm:text-sm">
+                            <!-- Opciones generadas desde KitSystem.catalog (js/07) -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1.5 text-xs font-bold uppercase tracking-wider text-center">Uniforme Rival</label>
+                        <select id="rivalKitSelect" class="bg-gray-800 text-rose-300 p-2.5 rounded-xl border border-gray-700 w-full outline-none focus:border-rose-400 transition-colors font-semibold text-xs sm:text-sm">
+                            <option value="auto">Automático</option>
+                            <!-- Resto de opciones generadas desde KitSystem.catalog (js/07) -->
+                        </select>
+                    </div>
+                </div>
+
+                
+                <div class="flex justify-center">
+                    <button id="nextModeBtn" type="button" class="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-extrabold py-3 px-10 rounded-full shadow-lg border border-blue-300/40 transition-transform active:scale-95 text-base tracking-wide">Siguiente: Tu equipo →</button>
+                </div>
+            </div>
+
+            <!-- PASO 2: TU EQUIPO (misma interfaz que el rival) -->
+            <div id="page1" class="hidden">
+                <h3 class="text-center text-base sm:text-lg font-bold text-blue-300 border-b border-gray-700 inline-block px-4 pb-1 mb-3 uppercase tracking-wider w-full">Arma tu Equipo</h3>
+                <div id="teamBuilder">
+                    <div class="flex flex-col sm:flex-row gap-3 items-stretch justify-center">
+                        <div id="h1Preview" class="order-first sm:order-last w-full sm:w-[19rem] shrink-0"></div>
+                        <div id="h1Left" class="flex-1 max-h-72 overflow-y-auto px-1">
+                            <div class="flex items-center justify-center gap-2 mb-1.5">
+                                <span class="text-xs font-extrabold text-blue-300 uppercase tracking-wider">Tu Plantilla</span>
+                                <button id="randomSquadBtn" type="button" class="text-[10px] bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/60 px-2 py-0.5 rounded-full font-bold">🎲 Azar</button>
+                                <button id="recommendRolesBtn1" type="button" class="text-[10px] bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/60 px-2 py-0.5 rounded-full font-bold">🧠 Recomendar</button>
+                            </div>
+                            <div id="blueTeamRow" class="flex items-center justify-between bg-gray-800/80 px-3 py-1.5 rounded-xl border border-blue-900/50 w-full mb-2">
+                                <span class="text-[11px] font-bold text-blue-300">Equipo</span>
+                                <select id="blueTeamSelect" class="bg-gray-900 text-white p-1.5 rounded-lg border border-gray-600 w-52 outline-none focus:border-blue-400 text-xs font-bold"></select>
+                            </div>
+                            <div id="slotSyn" class="mb-1.5"></div>
+                            <div id="slotsContainer" class="flex flex-col gap-2 items-center"></div>
+                            <div id="gkRow" class="hidden flex items-center justify-between bg-gray-800/80 px-3 py-1.5 rounded-xl border border-emerald-700/50 w-full mt-2">
+                                <span class="text-[11px] font-bold text-emerald-300">🧤 Portero</span>
+                                <select id="gkSelect" class="bg-gray-900 text-white p-1.5 rounded-lg border border-gray-600 w-44 outline-none focus:border-emerald-400 text-xs font-medium"></select>
+                            </div>
+                            <div id="h1Subs"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="h1Pitch" class="flex justify-center mt-3"></div>
+                <div class="mt-4 flex flex-wrap justify-center gap-3">
+                    <button id="backModeBtn" type="button" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2.5 px-6 rounded-full border border-gray-500 text-sm">← Partida</button>
+                    <button id="nextBtn" type="button" class="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-extrabold py-3 px-10 rounded-full shadow-lg border border-blue-300/40 transition-transform active:scale-95 text-base tracking-wide">Siguiente: Rival →</button>
+                </div>
+            </div>
+
+            <!-- PASO 3: RIVAL -->
+            <div id="pageRival" class="hidden">
+                <h3 class="text-center text-base sm:text-lg font-bold text-rose-300 border-b border-gray-700 inline-block px-4 pb-1 mb-3 uppercase tracking-wider w-full">Elige a tu Rival</h3>
+                <div class="flex flex-col sm:flex-row gap-3 items-stretch justify-center">
+                    <div id="h2Preview" class="order-first sm:order-last w-full sm:w-[19rem] shrink-0"></div>
+                    <div id="h2Rival" class="flex-1 max-h-72 overflow-y-auto px-1"></div>
+                </div>
+                <div id="h2Pitch" class="flex justify-center mt-3"></div>
+                <div class="mt-4 flex flex-wrap justify-center gap-3">
+                    <button id="backTeamBtn" type="button" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2.5 px-6 rounded-full border border-gray-500 text-sm">← Tu equipo</button>
+                    <button id="nextRivalBtn" type="button" class="bg-gradient-to-r from-rose-600 to-orange-500 text-white font-extrabold py-3 px-10 rounded-full shadow-lg border border-rose-300/40 transition-transform active:scale-95 text-base tracking-wide">Siguiente: Confirmar →</button>
+                </div>
+            </div>
+
+            <!-- PASO 4: CONFIRMAR (ambos equipos, cada uno en su mitad) -->
+            <div id="page2" class="hidden">
+                <div id="elimBanner" class="hidden mb-3 bg-gray-800/80 border border-cyan-500/40 rounded-xl px-3 py-2 text-center"></div>
+                <div class="mb-3 text-center">
+                    <h3 class="text-base sm:text-lg font-bold text-cyan-300 border-b border-gray-700 inline-block px-4 pb-1 mb-1 uppercase tracking-wider">Pizarra Táctica</h3>
+                    <p class="text-[11px] sm:text-xs text-gray-400 mb-2">Ajustes finales: cambia jugadores o posiciones (sin 3D).</p>
+                    <div id="h3Pitch" class="flex justify-center mb-3"></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-left max-h-64 overflow-y-auto px-1">
+                        <div><div id="h3Tactics"></div><div id="h3Subs"></div></div>
+                        <div id="h3Rival"></div>
+                    </div>
+                </div>
+                <div class="mt-4 flex flex-wrap justify-center gap-3">
+                    <button id="backPage1Btn" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2.5 px-6 rounded-full border border-gray-500 transition-transform active:scale-95 text-sm">← Volver</button>
+                    <button id="startGameBtn" class="bg-gradient-to-r from-blue-600 via-cyan-500 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white font-extrabold py-3 px-8 rounded-full shadow-lg border border-cyan-300/50 transition-transform active:scale-95 text-base sm:text-lg tracking-wide">⚽ ¡DEVORAR EL CAMPO!</button>
+                </div>
+            </div>
+
+            <!-- Widgets compartidos: se mueven entre pasos con goStep() -->
+            <div id="widgetStash" class="hidden">
+                <div id="wPitch"><canvas id="formationCanvas" width="640" height="360" class="rounded-xl border border-cyan-500/40 bg-emerald-950 shadow-lg max-w-full h-auto"></canvas></div>
+                <div id="wPreview">
+                    <div id="charPreviewPanel" class="w-full flex flex-row gap-2 bg-gray-800/70 border border-cyan-700/40 rounded-xl p-2 text-left">
+                        <div class="relative w-[104px] shrink-0 rounded-lg bg-black/35 border border-gray-700/70 overflow-hidden" style="height:176px">
+                            <canvas id="charPreviewCanvas" class="w-full h-full block" style="touch-action:pan-y;cursor:grab"></canvas>
+                            <span id="charPreviewKit" class="absolute bottom-0.5 left-0 right-0 text-center text-[8px] text-cyan-300/80 font-bold uppercase tracking-wider pointer-events-none"></span>
+                        </div>
+                        <div id="charPreviewStats" class="flex-1 min-w-0"></div>
+                    </div>
+                </div>
+                <div id="wSubs"><div id="subPickSection" class="mt-2 bg-gray-800/80 px-3 py-1.5 rounded-xl border border-amber-500/40 w-full">
+                        <div class="text-[11px] font-bold text-amber-300 mb-1">🔁 Cambios (banca) <span id="subLimitLbl" class="text-gray-400"></span></div>
+                        <div id="subPickList" class="flex flex-col gap-1.5"></div>
+                    </div></div>
+                <div id="wTactics">
+                    <div class="flex items-center justify-center gap-2 mb-1.5">
+                        <span class="text-xs font-extrabold text-blue-300 uppercase tracking-wider">Tu Formación</span>
+                        <button id="recommendRolesBtn" type="button" class="text-[10px] bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/60 px-2 py-0.5 rounded-full font-bold">🧠 Recomendar</button>
+                    </div>
+                    <div id="tacticsContainer" class="flex flex-col gap-2 items-center"></div>
+                </div>
+                <div id="rivalSquadSection">
+                    <div class="flex items-center justify-center gap-2 mb-1.5">
+                        <span class="text-xs font-extrabold text-rose-400 uppercase tracking-wider">Plantilla Rival</span>
+                        <button id="randomRivalBtn" type="button" class="text-[10px] bg-gray-800 hover:bg-gray-700 text-rose-300 border border-rose-700/60 px-2 py-0.5 rounded-full font-bold">🎲 Azar</button>
+                    </div>
+                    <div id="rivalTeamRow" class="flex items-center justify-between bg-gray-800/80 px-3 py-1.5 rounded-xl border border-rose-900/50 w-full mb-2">
+                        <span class="text-[11px] font-bold text-rose-300">Equipo</span>
+                        <select id="rivalTeamSelect" class="bg-gray-900 text-white p-1.5 rounded-lg border border-gray-600 w-52 outline-none focus:border-rose-400 text-xs font-bold"></select>
+                    </div>
+                    <div id="rivalGkRow" class="hidden flex items-center justify-between bg-gray-800/80 px-3 py-1.5 rounded-xl border border-rose-900/50 w-full mb-2">
+                        <span class="text-[11px] font-bold text-rose-300">🧤 Portero rival</span>
+                        <select id="rivalGkSelect" class="bg-gray-900 text-white p-1.5 rounded-lg border border-gray-600 w-52 outline-none focus:border-rose-400 text-xs font-medium"></select>
+                    </div>
+                    <div id="rivalTeamNote" class="text-[10px] text-amber-300/90 text-center mb-1.5 hidden"></div>
+                    <div id="rivalSlotsContainer" class="flex flex-col gap-2 items-center"></div>
+                    <div id="rivalSubSection" class="mt-2 bg-gray-800/80 px-3 py-1.5 rounded-xl border border-amber-500/40 w-full">
+                        <div class="text-[11px] font-bold text-amber-300 mb-1">🔁 Cambios del rival <span id="rivalSubLimitLbl" class="text-gray-400"></span></div>
+                        <div id="rivalSubList" class="flex flex-col gap-1.5"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== HUD DEL PARTIDO ===== -->
+    <!-- Marcador central: LOCAL [n]  reloj + botones  [n] RIVAL -->
+    <div id="scoreboard" class="safe-top">
+        <div class="sb-team sb-blue">LOCAL</div>
+        <div id="scoreBlue" class="sb-score sb-score-blue">0</div>
+
+        <div class="sb-center">
+            <div id="matchTimerUI" class="sb-timer">00:00</div>
+            <div class="sb-buttons">
+                <button id="camBtn" class="sb-btn" title="Cámara: TV">🎥 CAM</button>
+                <button id="pauseBtn" class="sb-btn sb-btn-pause hidden">Pausar</button>
+                <button id="menuBtn" class="sb-btn">Menú</button>
+                <button id="fullscreenBtn" class="sb-btn" title="Pantalla completa">⛶</button>
+            </div>
+        </div>
+
+        <div id="scoreRed" class="sb-score sb-score-red">0</div>
+        <div class="sb-team sb-red"><span id="rivalNameLabel">RIVAL</span></div>
+    </div>
+
+    <!-- Goles y asistencias a los lados -->
+    <div id="blueStats" class="side-log side-log-left"></div>
+    <div class="side-right">
+        <!-- HUD de stats del jugador controlado -->
+        <div id="statsHUD" class="hidden pointer-events-auto bg-gray-900/90 backdrop-blur p-2.5 sm:p-3 rounded-xl border border-blue-500/50 shadow-xl text-[10px] sm:text-xs w-40 sm:w-52 transition-all duration-300">
+            <h4 id="hudName" class="font-bold text-cyan-400 border-b border-gray-700 pb-1 mb-1.5 text-center uppercase tracking-wide truncate">JUGADOR</h4>
+            <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-gray-300">
+                <span>VEL: <span id="hudVel" class="text-white font-bold"></span></span>
+                <span>CON: <span id="hudCon" class="text-white font-bold"></span></span>
+                <span>POT: <span id="hudPot" class="text-white font-bold"></span></span>
+                <span>ENT: <span id="hudEnt" class="text-white font-bold"></span></span>
+            </div>
+        </div>
+        <div id="redStats" class="side-log side-log-right"></div>
+    </div>
+
+    <!-- Ayuda de teclado (solo en computadora, abajo a la izquierda) -->
+    <div id="keyHelp" class="desktop-only pointer-events-none text-[10px] text-gray-300 bg-gray-900/70 backdrop-blur p-2.5 rounded-xl border border-gray-700/70 leading-relaxed">
+        <strong>[W A S D]</strong> Mover | <strong>[Shift]</strong> Sprint | <strong>[Espacio]</strong> Cambiar | <strong>[L]</strong> Regate<br>
+        Ofensiva: <strong>[J]</strong> Pase / <strong>[K]</strong> Tiro | Especial: <strong>Flechas + J/K</strong> (Globo, Efecto, Amago)<br>
+        Defensiva: <strong>[J]</strong> Hombro/Salto / <strong>[K]</strong> Entrada/Salto
+    </div>
+
+    <!-- Banner de Gol -->
+    <div id="goalBanner" class="fixed inset-0 flex items-center justify-center pointer-events-none z-30 opacity-0 transition-opacity duration-300">
+        <div class="bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 px-10 py-4 rounded-2xl border-2 border-white shadow-2xl transform scale-110">
+            <h2 class="text-4xl sm:text-6xl font-black italic tracking-widest text-white drop-shadow-lg">¡GOOOOL!</h2>
+        </div>
+    </div>
+    
+    <!-- Medio Tiempo: posiciones, cambio y continuar -->
+    <div id="halftimeModal" class="fixed inset-0 z-[56] bg-gray-950/95 hidden flex-col items-center p-3 overflow-y-auto" style="touch-action: pan-y;">
+        <div id="htCard" class="w-full max-w-md my-auto bg-gray-900 border border-cyan-500/50 rounded-2xl p-4 shadow-2xl text-center">
+            <div class="text-[11px] font-extrabold tracking-[0.25em] text-cyan-300 uppercase">Medio Tiempo</div>
+            <div class="text-3xl font-black text-white my-1"><span class="text-blue-400" id="htScoreBlue">0</span> <span class="text-gray-500">-</span> <span class="text-rose-400" id="htScoreRed">0</span></div>
+            <div class="text-[11px] text-gray-400 mb-3">Tus jugadores recuperan +10 de stamina para el segundo tiempo.</div>
+
+            <div id="htCols"><div id="htBlueCol">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-extrabold text-blue-300 uppercase tracking-wider">Tu formación</span>
+                <button id="htRecommendBtn" type="button" class="text-[10px] bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/60 px-2 py-0.5 rounded-full font-bold">🧠 Recomendar</button>
+            </div>
+            <div id="htTacticsContainer" class="flex flex-col gap-1.5 mb-3 text-left"></div>
+
+            <div id="htSubSection" class="bg-gray-800/80 border border-amber-500/40 rounded-xl p-2.5 mb-3 text-left">
+                <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-1.5">🔁 Cambio</div>
+                <div id="htSubBody" class="text-xs text-gray-200"></div>
+            </div>
+
+            </div>
+            <div id="htRedWrap" class="hidden text-left">
+                <div class="text-xs font-extrabold text-rose-300 uppercase tracking-wider mb-1.5">🔴 Formación ROJO (PVP)</div>
+                <div id="htTacticsContainerRed" class="flex flex-col gap-1.5 mb-3"></div>
+                <div class="bg-gray-800/80 border border-amber-500/40 rounded-xl p-2.5">
+                    <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-1.5">🔁 Cambio ROJO</div>
+                    <div id="htSubBodyRed" class="text-xs text-gray-200"></div>
+                </div>
+            </div>
+
+            </div>
+            <button id="htContinueBtn" type="button" class="w-full bg-gradient-to-r from-blue-600 via-cyan-500 to-emerald-500 text-white font-extrabold py-3 rounded-full shadow-lg active:scale-95 text-base tracking-wide">
+                ▶ Continuar segundo tiempo
+            </button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Pausa -->
+    <button id="remoteBtn" class="fixed bottom-2 right-2 z-[60] bg-gray-800/90 text-white text-sm px-3 py-1.5 rounded-xl border border-gray-600" title="Celulares como control">📱</button>
+    <div id="remoteModal" class="hidden fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-3">
+        <div class="bg-gray-900 border border-gray-600 rounded-2xl p-5 max-w-3xl w-full text-center text-white max-h-[95vh] overflow-y-auto">
+            <h2 class="text-lg font-extrabold mb-1">📱 Celulares como control</h2>
+            <p id="remNote" class="text-xs text-gray-300 mb-1"></p>
+            <select id="remIpSel" class="bg-gray-800 text-white text-xs p-1.5 rounded-lg border border-gray-600 mb-3"></select>
+            <div class="flex flex-wrap justify-center items-start gap-x-24 gap-y-8 mt-2">
+                <div><div class="font-bold text-blue-300 mb-1">🔵 Equipo AZUL</div><div id="qrBlue" class="bg-white p-3 rounded-lg inline-block min-w-[220px] min-h-[220px]"></div><div id="urlBlue" class="text-[10px] text-gray-400 break-all max-w-[230px] mx-auto mt-1"></div><div id="remBlueSt" class="text-xs mt-1"></div></div>
+                <div><div class="font-bold text-red-300 mb-1">🔴 Equipo ROJO</div><div id="qrRed" class="bg-white p-3 rounded-lg inline-block min-w-[220px] min-h-[220px]"></div><div id="urlRed" class="text-[10px] text-gray-400 break-all max-w-[230px] mx-auto mt-1"></div><div id="remRedSt" class="text-xs mt-1"></div></div>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-3">El celular ROJO controla a tu rival (deja de ser IA mientras esté conectado).</p>
+            <button id="remoteClose" class="mt-3 bg-blue-600 px-5 py-1.5 rounded-xl font-bold">Cerrar</button>
+        </div>
+    </div>
+    <div id="aiHalftimeBanner" class="fixed inset-0 z-40 hidden items-center justify-center pointer-events-none">
+        <div class="bg-black/75 border border-cyan-400/60 rounded-2xl px-8 py-5 text-center">
+            <div class="text-3xl font-black text-white tracking-widest">MEDIO TIEMPO</div>
+            <div id="aiHtScore" class="text-lg font-bold text-cyan-300 mt-1"></div>
+            <div class="text-[11px] text-gray-300 mt-1">Cambios automáticos…</div>
+        </div>
+    </div>
+    <div id="pauseOverlay" class="fixed inset-0 z-30 hidden flex items-center justify-center pointer-events-none">
+        <div class="pause-card">
+            <h2 id="pauseText">PAUSA</h2>
+        </div>
+    </div>
+
+    <!-- Modal Resumen Post-Partido y Calificaciones (2 Pantallas) -->
+    <!-- Eliminatorias: resultado de la ronda (fichaje, pérdida, game over, campeón) -->
+    <div id="elimModal" class="fixed inset-0 z-[58] bg-gray-950/95 hidden flex-col items-center justify-center p-3 sm:p-6 overflow-y-auto" style="touch-action: pan-y;">
+        <div id="elimPanel" class="bg-gray-900/95 border border-amber-400/40 rounded-2xl shadow-2xl w-full max-w-xl p-4 sm:p-6 text-white"></div>
+    </div>
+
+    <div id="postMatchModal" class="fixed inset-0 z-[55] bg-gray-950/95 hidden flex-col items-center justify-center p-3 sm:p-6 overflow-y-auto" style="touch-action: pan-y;">
+        <div class="bg-gray-900/95 border border-cyan-500/40 rounded-2xl shadow-2xl w-full max-w-2xl p-4 sm:p-6 text-white">
+            <div class="text-center border-b border-gray-800 pb-3 mb-3">
+                <span class="px-3 py-0.5 bg-cyan-500/20 border border-cyan-400/40 rounded-full text-[10px] font-bold uppercase tracking-widest text-cyan-300">Informe del Partido</span>
+                <h2 id="postMatchWinner" class="text-2xl sm:text-3xl font-black italic text-white mt-1">FIN DEL PARTIDO</h2>
+                <div class="text-3xl sm:text-4xl font-black tracking-wider mt-1">
+                    <span class="text-blue-400">LOCAL <span id="pmScoreBlue">0</span></span>
+                    <span class="text-gray-500 mx-2">-</span>
+                    <span class="text-red-400"><span id="pmScoreRed">0</span> RIVAL</span>
+                </div>
+                <div id="pmGlobalMvpBanner" class="mt-2 inline-flex items-center gap-2 bg-amber-500/15 border border-amber-400/60 px-3 py-1 rounded-full text-xs font-extrabold text-amber-300">
+                    <!-- MVP Global del Partido -->
+                </div>
+            </div>
+
+            <!-- PANTALLA 1 POST-PARTIDO: ESTADÍSTICAS Y MEJOR JUGADOR DEL EQUIPO -->
+            <div id="pmPage1">
+                <!-- Resumen de Goles y Asistencias -->
+                <div id="pmGoalsAssistsSummary" class="mb-3 grid grid-cols-2 gap-2 text-xs"></div>
+
+                <!-- Estadísticas del Equipo -->
+                <div class="mb-4">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2 text-center">Estadísticas Globales</h3>
+                    <div id="pmTeamStats" class="flex flex-col gap-2 text-xs"></div>
+                </div>
+
+                <!-- Calificaciones Individuales del Equipo Local -->
+                <div class="mb-4">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 mb-2 text-center">Rendimiento de tu Equipo (Mejor Jugador del Equipo)</h3>
+                    <div id="pmSubsBand" class="hidden"></div>
+                    <div id="pmRatingsList" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3 pt-2 border-t border-gray-800">
+                    <button id="pmToPitchBtn" type="button" class="bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-gray-950 font-black py-2.5 px-6 rounded-full shadow-lg text-sm active:scale-95">
+                        👑 Ver Pizarra de Calificaciones →
+                    </button>
+                    <button id="pmRematchBtn" type="button" class="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-extrabold py-2.5 px-6 rounded-full shadow-lg text-sm active:scale-95">
+                        🔄 Revancha
+                    </button>
+                    <button id="pmMenuBtn" type="button" class="bg-gray-800 hover:bg-gray-700 text-white font-bold py-2.5 px-6 rounded-full border border-gray-600 text-sm active:scale-95">
+                        📋 Menú
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANTALLA 2 POST-PARTIDO: PIZARRA DE CALIFICACIONES Y CORONA MVP -->
+            <div id="pmPage2" class="hidden">
+                <div class="text-center mb-2">
+                    <h3 class="text-sm sm:text-base font-black uppercase tracking-wider text-amber-300">
+                        Calificaciones en Cancha • MVP del Partido
+                    </h3>
+                    <p class="text-[11px] text-gray-400">Puntuación individual sobre cada egoísta y corona para el MVP global.</p>
+                </div>
+
+                <div class="flex justify-center mb-3">
+                    <canvas id="postMatchPitchCanvas" width="460" height="255" class="rounded-xl border border-amber-400/50 bg-emerald-950 shadow-2xl max-w-full h-auto"></canvas>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3 pt-2 border-t border-gray-800">
+                    <button id="pmBackStatsBtn" type="button" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2.5 px-6 rounded-full border border-gray-500 text-sm active:scale-95">
+                        ← Estadísticas
+                    </button>
+                    <button id="pmRematchBtn2" type="button" class="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-extrabold py-2.5 px-6 rounded-full shadow-lg text-sm active:scale-95">
+                        🔄 Revancha
+                    </button>
+                    <button id="pmMenuBtn2" type="button" class="bg-gray-800 hover:bg-gray-700 text-white font-bold py-2.5 px-6 rounded-full border border-gray-600 text-sm active:scale-95">
+                        📋 Menú
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTROLES TÁCTILES -->
+    <div id="touchControls" class="fixed bottom-4 left-0 w-full px-5 sm:px-8 flex justify-between items-end z-40 pointer-events-none hidden select-none">
+        <!-- Joystick Izquierda -->
+        <div id="joystickBase" class="w-28 h-28 sm:w-32 sm:h-32 bg-gray-900/60 rounded-full border-2 border-blue-400/50 relative pointer-events-auto flex items-center justify-center shadow-lg backdrop-blur-xs">
+            <div id="joystickKnob" class="w-12 h-12 bg-blue-500/85 rounded-full shadow-md pointer-events-none border border-blue-200"></div>
+        </div>
+        <!-- Botones Acción Derecha -->
+        <div class="flex flex-col items-end space-y-2.5 pointer-events-auto">
+            <div class="flex space-x-2.5">
+                <button id="touchSwitch" class="w-12 h-12 bg-blue-600/85 active:bg-blue-500 rounded-full text-white font-bold shadow-lg border border-blue-300 flex items-center justify-center text-xs transition-opacity">CAM</button>
+                <button id="touchSprint" class="w-12 h-12 bg-yellow-600/85 active:bg-yellow-500 rounded-full text-white font-bold shadow-lg border border-yellow-300 flex items-center justify-center text-xs">SPR</button>
+                <button id="touchDribble" class="relative w-12 h-12 bg-purple-600/85 active:bg-purple-500 rounded-full text-white font-bold shadow-lg border border-purple-300 flex items-center justify-center text-xs">REG<span id="regCooldown"></span></button>
+            </div>
+            <div class="flex space-x-3.5">
+                <button id="touchJ" class="w-16 h-16 bg-emerald-600/85 active:bg-emerald-500 rounded-full text-white font-extrabold shadow-lg border-2 border-emerald-300 flex flex-col items-center justify-center text-xs leading-tight relative">
+                    PAS
+                    <span class="absolute text-[8px] top-1">⬆️</span>
+                    <span class="absolute text-[8px] bottom-1">⬇️</span>
+                </button>
+                <button id="touchK" class="w-16 h-16 bg-red-600/85 active:bg-red-500 rounded-full text-white font-extrabold shadow-lg border-2 border-red-300 flex flex-col items-center justify-center text-xs leading-tight relative">
+                    DIS
+                    <span class="absolute text-[8px] top-1">⬆️</span>
+                    <span class="absolute text-[8px] bottom-1">⬇️</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Indicador de gesto tipo joystick para botones táctiles (estilo FC Mobile) -->
+    <div id="dragIndicator">
+        <div class="di-ring"></div>
+        <div class="di-line"><div class="di-arrow"></div></div>
+        <div class="di-label"></div>
+    </div>
+
+
+    <!-- Código del juego (el orden importa) -->
+    <script src="js/config.js"></script>
+    <script src="js/escena.js"></script>
+    <script src="js/estadio.js"></script>
+    <script src="js/controles.js"></script>
+    <script src="js/control-remoto.js"></script>
+    <script src="js/jugadores-datos.js"></script>
+    <script src="js/plantillas-clubes.js"></script>
+    <script src="js/cartas.js"></script>
+<script src="js/piernas.js"></script>
+<script src="js/armas.js"></script>
+    <script src="js/quimica.js"></script>
+    <script src="js/materiales-uniformes.js"></script>
+    <script src="js/cabello.js"></script>
+    <script src="js/modelos-3d.js"></script>
+    <script src="js/estado-partido.js"></script>
+    <script src="js/balon.js"></script>
+    <script src="js/mecanicas.js"></script>
+    <script src="js/depredador.js"></script>
+    <script src="js/jugador.js"></script>
+    <script src="js/fx-y-preferencias.js"></script>
+    <script src="js/equipos-rivales.js"></script>
+    <script src="js/formaciones.js"></script>
+    <script src="js/menu-alineacion.js"></script>
+    <script src="js/medio-tiempo-y-final.js"></script>
+    <script src="js/simulacion.js"></script>
+    <script src="js/eliminatorias.js"></script>
+    <script src="js/festejos.js"></script>
+    <script src="js/repeticion.js"></script>
+<script src="js/minimapa.js"></script>
+    <script src="js/bucle-principal.js"></script>
+<div id="chargeBars" style="position:fixed;left:50%;bottom:120px;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none;z-index:40">
+  <div id="zoneBlue" style="display:none;font:800 11px sans-serif;letter-spacing:.08em;text-shadow:0 1px 3px #000"></div>
+  <div id="chgBlue" style="display:none;width:130px;height:10px;border:1px solid #67e8f9;border-radius:6px;background:#0b1220cc;overflow:hidden"><div style="height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#facc15,#ef4444)"></div></div>
+  <div id="chgRed" style="display:none;width:130px;height:10px;border:1px solid #fca5a5;border-radius:6px;background:#0b1220cc;overflow:hidden"><div style="height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#facc15,#ef4444)"></div></div>
+  <div id="zoneRed" style="display:none;font:800 11px sans-serif;letter-spacing:.08em;text-shadow:0 1px 3px #000"></div>
+</div>
+</body>
+</html>

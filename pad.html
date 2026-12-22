@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1220">
+<title>Control BLUE LOCK</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;color:#fff;font-family:system-ui,sans-serif;overscroll-behavior:none;position:fixed;width:100%}
+#pad{position:absolute;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.blue #pad{background:radial-gradient(ellipse at 20% 100%,#14306b55,transparent 60%),#0b1220}
+body.red #pad{background:radial-gradient(ellipse at 20% 100%,#7f1d1d55,transparent 60%),#0b1220}
+#bar{position:absolute;top:1.5vh;left:3vw;display:flex;gap:2vw;align-items:center;font-size:max(11px,2.6vh);z-index:5}
+#st{padding:.4em .9em;border-radius:99px;background:#1f2937}
+#st.ok{background:#065f46}#st.bad{background:#7f1d1d}
+#pause{width:10vh;height:10vh;border-radius:50%;border:2px solid #64748b;background:#1e293bdd;color:#fff;font-size:4.8vh}
+#joyZone{position:absolute;left:0;top:0;width:50%;height:100%}
+#joyBase{position:absolute;width:45vh;height:45vh;border-radius:50%;background:#11182799;border:2px solid #60a5fa80;transform:translate(-50%,-50%);display:none}
+body.red #joyBase{border-color:#f8717180}
+#joyKnob{position:absolute;left:50%;top:50%;width:19.5vh;height:19.5vh;border-radius:50%;background:#3b82f6d9;border:1px solid #bfdbfe;transform:translate(-50%,-50%)}
+body.red #joyKnob{background:#ef4444d9;border-color:#fecaca}
+#joyHint{position:absolute;left:3vw;bottom:6vh;width:45vh;height:45vh;border-radius:50%;border:2px dashed #60a5fa40;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:2.4vh;pointer-events:none}
+#btns{position:absolute;left:51%;right:1.5vw;top:13vh;bottom:3vh;display:flex;flex-direction:column;gap:2vh}
+.row{display:flex;gap:2vh}
+#btns .row:first-child{flex:0 0 26%}#btns .row:last-child{flex:1}
+.b{position:relative;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid;opacity:.92;font-size:max(11px,2.8vh)}
+.b.s{flex:1;border-radius:3vh}
+.b.l{flex:1;border-radius:4vh;font-size:max(18px,6vh)}
+.b.on{filter:brightness(1.4);transform:scale(.94)}
+#bCam{background:#2563ebd9;border-color:#93c5fd}
+#bSpr{background:#ca8a04d9;border-color:#fde047}
+#bReg{background:#9333ead9;border-color:#d8b4fe}
+#bJ{background:#059669d9;border-color:#6ee7b7}
+#bK{background:#dc2626d9;border-color:#fca5a5}
+.b i{position:absolute;font-style:normal;font-size:2.2vh}.b i.u{top:1.6vh}.b i.d{bottom:1.6vh}
+#drag{position:absolute;pointer-events:none;display:none;width:0;height:0;z-index:6}
+#drag .ring{position:absolute;width:22vh;height:22vh;border-radius:50%;border:2px solid #fff8;transform:translate(-50%,-50%)}
+#drag .ln{position:absolute;height:3px;background:#fff;transform-origin:0 50%}
+#card{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);width:25vh;border-radius:2vh;border:2px solid #fff;padding:1.2vh 1.4vh 1.4vh;opacity:.5;pointer-events:none;display:none;color:#fff;text-align:center;box-shadow:0 0 3vh #0008}
+#card.on{display:block}
+#card .top{display:flex;justify-content:space-between;align-items:flex-start;font-weight:900}
+#card .g{font-size:5vh;line-height:1}#card .r{font-size:2vh;opacity:.9;margin-top:.4vh}
+#card svg{width:13vh;height:13vh;display:block;margin:-.6vh auto 0}
+#card .nm{font-weight:900;font-size:2.4vh;margin:.2vh 0 .6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card .sg{display:grid;grid-template-columns:1fr 1fr;gap:.2vh 1.6vh;font-size:1.9vh;font-weight:700}
+#card .sg span{display:flex;justify-content:space-between}
+#card .tr{margin-top:.7vh;font-size:1.7vh;opacity:.9}
+#pause{position:absolute;left:50%;top:2vh;transform:translateX(-50%);z-index:8}
+#gz{position:absolute;left:50%;top:0;width:50%;height:100%;display:none}
+body.gest #gz{display:block}
+body.gest #btns{display:none}
+body.gest #joyZone{width:50%}
+#gHint{position:absolute;right:3vw;bottom:5vh;text-align:right;font-size:max(11px,2.5vh);line-height:1.7;color:#94a3b8;pointer-events:none;transition:opacity 1.5s;display:none}
+body.gest #gHint{display:block}
+#gHint b{color:#e2e8f0}
+#gHint.dim{opacity:.28}
+#gDiv{position:absolute;left:50%;top:14%;bottom:6%;width:0;border-left:1px dashed #33415588;display:none;pointer-events:none}
+body.gest #gDiv{display:block}
+#gFlash{position:absolute;right:8vw;top:42%;font-size:max(20px,7vh);font-weight:900;letter-spacing:.08em;opacity:0;pointer-events:none;text-shadow:0 0 12px #000;z-index:7}
+#gFlash.show{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(.9) translateY(-3vh)}}
+#gTrail{position:absolute;height:5px;border-radius:3px;background:linear-gradient(90deg,#ffffff00,#fff);transform-origin:0 50%;display:none;pointer-events:none;z-index:6}
+#gDot{position:absolute;width:9vh;height:9vh;border-radius:50%;border:2px solid #fff9;transform:translate(-50%,-50%);display:none;pointer-events:none;z-index:6}
+#gDot.sp{background:#ca8a0488;border-color:#fde047}
+#modeBtn{position:absolute;right:3vw;top:1.5vh;z-index:8;height:7vh;border-radius:99px;border:1px solid #475569;background:#1e293bcc;color:#fff;font-size:max(11px,2.4vh);padding:0 2vh}
+#over{position:fixed;inset:0;z-index:20;background:#0b1220f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;padding:5vw}
+#over button{font-size:max(18px,5vh);padding:.6em 1.6em;border-radius:99px;border:0;background:#2563eb;color:#fff;font-weight:800}
+body.red #over button{background:#dc2626}
+#rot{position:fixed;inset:0;z-index:30;background:#0b1220;display:none;align-items:center;justify-content:center;flex-direction:column;font-size:5vw;text-align:center;gap:3vw}
+#rot b{font-size:18vw;display:block;animation:r 2s infinite}
+@keyframes r{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#rot{display:flex}}
+</style>
+</head>
+<body class="blue">
+<div id="pad">
+  <div id="bar"><span id="who"></span><span id="pl" style="font-weight:800;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span id="st" class="bad">Conectando…</span></div>
+  <button id="modeBtn">👆 Gestos</button>
+  <button id="pause">⏸</button>
+  <div id="card"></div>
+  <div id="joyHint">MOVER</div>
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <div id="gDiv"></div>
+  <div id="gz"></div>
+  <div id="gHint"><b>TOQUE</b> pase / cambiar jugador · <b>DESLIZA</b> tiro / entrada / cabezazo<br><b>TOQUE+DESLIZA</b> globo · <b>DOBLE TOQUE</b> finta<br><b>MANTÉN</b> sprint (pegado al rival = presiona) · <b>2 DEDOS</b> regate</div>
+  <div id="gFlash"></div><div id="gTrail"></div><div id="gDot"></div>
+  <div id="btns">
+    <div class="row">
+      <div class="b s" id="bCam" data-k="cam">CAM</div>
+      <div class="b s" id="bSpr" data-k="spr">SPR</div>
+      <div class="b s" id="bReg" data-k="l">REG</div>
+    </div>
+    <div class="row">
+      <div class="b l" id="bJ" data-k="j">PAS<i class="u">⬆️</i><i class="d">⬇️</i></div>
+      <div class="b l" id="bK" data-k="k">DIS<i class="u">⬆️</i><i class="d">⬇️</i></div>
+    </div>
+  </div>
+  <div id="drag"><div class="ring"></div><div class="ln"></div></div>
+</div>
+<div id="over"><div style="font-size:max(16px,4vh)" id="who2"></div><button id="go">Toca para jugar</button><div style="color:#94a3b8;font-size:max(11px,2.6vh)">Pantalla completa y en horizontal</div></div>
+<div id="rot"><b>📱</b>Gira tu celular<br>a horizontal</div>
+
+<script>
+const slot = new URLSearchParams(location.search).get('slot') === 'red' ? 'red' : 'blue';
+document.body.className = slot;
+const whoTxt = slot === 'red' ? '🔴 Equipo ROJO' : '🔵 Equipo AZUL';
+document.getElementById('who').textContent = whoTxt;
+document.getElementById('who2').textContent = whoTxt;
+const st = document.getElementById('st');
+
+// ---- WebSocket con reconexión
+let ws = null;
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?role=pad&slot=' + slot);
+  ws.onopen = () => { st.textContent = 'Conectado'; st.className = 'ok'; sendState(true); };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } if (m.t === 'who' && m.s === slot) { const e = document.getElementById('pl'); e.textContent = m.n ? ('#' + m.num + ' ' + m.n + (m.role ? ' · ' + m.role : '')) : ''; e.style.color = m.col || '#fff'; drawCard(m); } };
+  ws.onclose = ws.onerror = () => { st.textContent = 'Reconectando…'; st.className = 'bad'; setTimeout(connect, 1000); };
+}
+connect();
+function drawCard(m) {
+  const c = document.getElementById('card');
+  if (!m.n) { c.classList.remove('on'); return; }
+  const L = ['VEL', 'ACE', 'FON', 'POT', 'CON', 'PAS', 'DIS', 'ENT'];
+  const sg = (m.st || []).map((v, i) => `<span><b style="opacity:.75">${L[i]}</b><b>${v}</b></span>`).join('');
+  const hair = m.hair2 ? `<defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.hair}"/><stop offset="1" stop-color="${m.hair2}"/></linearGradient></defs>` : '';
+  const hf = m.hair2 ? 'url(#hg)' : (m.hair || '#333');
+  c.style.background = m.bg || '#1e293b'; c.style.borderColor = m.bd || '#fff';
+  c.innerHTML = `<div class="top"><div><div class="g" style="color:${m.col}">${m.grl}</div><div class="r">${m.role || ''}</div></div><div class="r">#${m.num}</div></div>
+    <svg viewBox="0 0 100 100">${hair}<path d="M14 100c0-22 16-32 36-32s36 10 36 32z" fill="${m.gk ? '#16a34a' : (slot === 'red' ? '#dc2626' : '#2563eb')}"/><rect x="42" y="56" width="16" height="14" fill="${m.skin}"/><ellipse cx="50" cy="40" rx="19" ry="22" fill="${m.skin}"/><path d="M28 40c-3-22 10-30 22-30s26 8 22 30c-3-9-8-14-22-14s-19 5-22 14z" fill="${hf}"/><circle cx="43" cy="42" r="2" fill="#111"/><circle cx="57" cy="42" r="2" fill="#111"/></svg>
+    <div class="nm">${m.n}</div><div class="sg">${sg}</div>${m.tr && m.tr.length ? `<div class="tr">${m.tr.join(' · ')}</div>` : ''}`;
+  c.classList.add('on');
+}
+const send = o => { if (ws && ws.readyState === 1) { o.s = slot; ws.send(JSON.stringify(o)); } };
+const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
+
+// ---- Estado continuo (joystick + sprint)
+const state = { x: 0, y: 0, sp: 0 };
+let lastMsg = '', lastT = 0;
+function sendState(force) {
+  const m = JSON.stringify({ x: +state.x.toFixed(2), y: +state.y.toFixed(2), sp: state.sp });
+  const now = performance.now();
+  if (force || m !== lastMsg || now - lastT > 250) { lastMsg = m; lastT = now; send({ x: +state.x.toFixed(2), y: +state.y.toFixed(2), sp: state.sp }); }
+}
+setInterval(() => sendState(false), 16);
+
+// ---- Joystick flotante (mitad izquierda)
+const zone = document.getElementById('joyZone'), base = document.getElementById('joyBase'), knob = document.getElementById('joyKnob'), hint = document.getElementById('joyHint');
+let joyId = null, jc = { x: 0, y: 0 };
+const R = () => base.offsetWidth / 2;
+zone.addEventListener('pointerdown', e => {
+  if (joyId !== null) return;
+  joyId = e.pointerId; zone.setPointerCapture(joyId);
+  jc = { x: e.clientX, y: e.clientY }; lTap.t0 = performance.now();
+  base.style.left = jc.x + 'px'; base.style.top = jc.y + 'px'; base.style.display = 'block'; hint.style.display = 'none';
+  moveJoy(e);
+});
+function moveJoy(e) {
+  let dx = e.clientX - jc.x, dy = e.clientY - jc.y;
+  const r = R(), m = Math.hypot(dx, dy);
+  if (m > r) { dx = dx / m * r; dy = dy / m * r; }
+  knob.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+  state.x = dx / r; state.y = dy / r;
+}
+zone.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(e); });
+let lTap = { t: 0, t0: 0, moved: 0 };
+const endJoy = e => { if (e.pointerId !== joyId) return;
+  if (document.body.classList.contains('gest') && e.type === 'pointerup') {
+    const now = performance.now();
+    if (now - lTap.t0 < 230 && Math.hypot(e.clientX - jc.x, e.clientY - jc.y) < 22) {
+      if (now - lTap.t < 320) { send({ t: 'sw' }); flash('CAMBIO', '#93c5fd'); vib(25); lTap.t = 0; } else lTap.t = now;
+    }
+  } joyId = null; base.style.display = 'none'; hint.style.display = 'flex'; knob.style.transform = 'translate(-50%,-50%)'; state.x = state.y = 0; sendState(true); };
+zone.addEventListener('pointerup', endJoy); zone.addEventListener('pointercancel', endJoy);
+
+// ---- Botones
+const DEAD = 24;                       // px de gesto mínimo (igual que el control táctil)
+const drag = document.getElementById('drag'), ring = drag.querySelector('.ring'), ln = drag.querySelector('.ln');
+const active = {};                     // pointerId -> {k, x0, y0, el}
+function showDrag(a) {
+  drag.style.display = 'block'; drag.style.left = a.x0 + 'px'; drag.style.top = a.y0 + 'px';
+  ring.style.left = '0'; ring.style.top = '0';
+}
+document.querySelectorAll('.b').forEach(el => {
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const k = el.dataset.k;
+    el.classList.add('on'); vib(15);
+    if (k === 'spr') { state.sp = 1; sendState(true); active[e.pointerId] = { k, el }; return; }
+    if (k === 'cam') { send({ t: 'sw' }); active[e.pointerId] = { k, el }; return; }
+    active[e.pointerId] = { k, el, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+    if (k === 'j' || k === 'k' || k === 'l') showDrag(active[e.pointerId]);
+    if (k === 'k') send({ t: 'kd' });                   // empezó a cargar el disparo
+  });
+  el.addEventListener('pointermove', e => {
+    const a = active[e.pointerId]; if (!a || a.x0 === undefined) return;
+    a.x = e.clientX; a.y = e.clientY;
+    const dx = a.x - a.x0, dy = a.y - a.y0, m = Math.hypot(dx, dy);
+    if (m > DEAD) { ln.style.width = Math.min(m, 90) + 'px'; ln.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; ln.style.display = 'block'; }
+    else ln.style.display = 'none';
+  });
+  const up = e => {
+    const a = active[e.pointerId]; if (!a) return;
+    delete active[e.pointerId]; a.el.classList.remove('on');
+    if (a.k === 'spr') { state.sp = 0; sendState(true); return; }
+    if (a.k === 'cam') return;
+    drag.style.display = 'none'; ln.style.display = 'none';
+    if (e.type === 'pointercancel') return;
+    const dx = a.x - a.x0, dy = a.y - a.y0;
+    const ang = Math.hypot(dx, dy) > DEAD ? +Math.atan2(dy, dx).toFixed(3) : null;
+    send({ t: 'act', k: a.k, a: ang });                 // se dispara al soltar
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+});
+// ---- Gestos (mitad derecha)
+const gz = document.getElementById('gz'), gFlash = document.getElementById('gFlash'), gTrail = document.getElementById('gTrail'), gDot = document.getElementById('gDot'), gHint = document.getElementById('gHint');
+function flash(txt, col) { gFlash.textContent = txt; gFlash.style.color = col || '#fff'; gFlash.classList.remove('show'); void gFlash.offsetWidth; gFlash.classList.add('show'); }
+const gp = new Map();                 // pointerId -> gesto
+let chord = null;                     // {a,b,done}
+const HOLD_MS = 200, CHORD_MS = 150;
+function trail(g) {
+  const dx = g.x - g.x0, dy = g.y - g.y0, m = Math.hypot(dx, dy);
+  if (m > DEAD) { gTrail.style.display = 'block'; gTrail.style.left = g.x0 + 'px'; gTrail.style.top = g.y0 + 'px'; gTrail.style.width = Math.min(m, 220) + 'px'; gTrail.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; }
+  else gTrail.style.display = 'none';
+}
+function endTrail() { gTrail.style.display = 'none'; if (!gp.size) gDot.style.display = 'none'; }
+function angOf(g) { return +Math.atan2(g.y - g.y0, g.x - g.x0).toFixed(3); }
+function startSprint(g) { if (g.mode !== 'pending') return; if (g.afterTap) { g.afterTap = false; send({ t: 'g', g: 'tap' }); } g.mode = 'sprint'; state.sp = 1; sendState(true); vib(12); gDot.classList.add('sp'); flash('SPRINT', '#fde047'); }
+gz.addEventListener('pointerdown', e => {
+  e.preventDefault(); gz.setPointerCapture(e.pointerId);
+  gHint.classList.add('dim');
+  const now = performance.now();
+  const g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: now, mode: 'pending', timer: 0 };
+  const first = [...gp.values()].find(o => o.mode === 'pending' && now - o.t0 < CHORD_MS);
+  if (tapPending && !first) { clearTimeout(tapTimer); tapPending = false; g.afterTap = true; }   // segundo toque seguido
+  if (first) {                                    // dos dedos casi juntos: gesto de regate
+    clearTimeout(first.timer); first.mode = 'chord'; g.mode = 'chord'; chord = { a: first, b: g, done: false }; vib(15);
+  } else {
+    g.timer = setTimeout(() => startSprint(g), HOLD_MS);
+    gDot.classList.remove('sp'); gDot.style.display = 'block'; gDot.style.left = g.x0 + 'px'; gDot.style.top = g.y0 + 'px';
+  }
+  gp.set(e.pointerId, g);
+});
+gz.addEventListener('pointermove', e => {
+  const g = gp.get(e.pointerId); if (!g) return;
+  g.x = e.clientX; g.y = e.clientY;
+  const d = Math.hypot(g.x - g.x0, g.y - g.y0);
+  if (g.mode === 'pending' || g.mode === 'sprint') {
+    if (d > DEAD) {                               // empezó un deslizamiento: tiro (o carga)
+      clearTimeout(g.timer);
+      if (g.mode === 'sprint') { state.sp = 0; sendState(true); }
+      g.mode = 'swipe'; send({ t: 'kd' }); vib(10);
+    }
+  }
+  if (g.mode === 'swipe') trail(g);
+  else if (g.mode === 'chord' && chord) trail(d >= Math.hypot(chord.a.x - chord.a.x0, chord.a.y - chord.a.y0) && d > DEAD ? g : (chord.a === g ? g : chord.a));
+});
+const TAP_DEFER = 170;                 // ventana para distinguir toque / doble toque / toque+deslizar
+let tapTimer = 0, tapPending = false;
+function flushTap() { if (tapPending) { clearTimeout(tapTimer); tapPending = false; send({ t: 'g', g: 'tap' }); flash('TOQUE', '#6ee7b7'); vib(18); } }
+const gEnd = e => {
+  const g = gp.get(e.pointerId); if (!g) return;
+  gp.delete(e.pointerId); clearTimeout(g.timer);
+  const cancel = e.type === 'pointercancel';
+  if (g.mode === 'pending') {
+    if (!cancel) {
+      if (g.afterTap) { send({ t: 'g', g: 'feint' }); flash('FINTA', '#fbbf24'); vib([12, 40, 12]); }
+      else { tapPending = true; tapTimer = setTimeout(() => { tapPending = false; send({ t: 'g', g: 'tap' }); flash('TOQUE', '#6ee7b7'); vib(18); }, TAP_DEFER); g.tapped = true; }
+    }
+  } else if (g.mode === 'sprint') {
+    state.sp = 0; sendState(true);
+  } else if (g.mode === 'swipe') {
+    if (!cancel) {
+      if (g.afterTap) { send({ t: 'g', g: 'lob', a: angOf(g) }); flash('GLOBO', '#7dd3fc'); }
+      else { send({ t: 'g', g: 'swipe', a: angOf(g) }); flash('DESLIZA', '#fca5a5'); }
+      vib(25);
+    } else send({ t: 'g', g: 'swipe', a: null });
+  } else if (g.mode === 'chord' && chord && !chord.done) {
+    chord.done = true;
+    const A = chord.a, B = chord.b; const best = Math.hypot(A.x - A.x0, A.y - A.y0) >= Math.hypot(B.x - B.x0, B.y - B.y0) ? A : B;
+    const mv = Math.hypot(best.x - best.x0, best.y - best.y0) > DEAD;
+    if (!cancel) { send({ t: 'act', k: 'l', a: mv ? angOf(best) : null }); flash('REGATE', '#d8b4fe'); vib(25); }
+    g.mode = 'dead';
+  } else if (g.mode === 'chord') { g.mode = 'dead'; }
+  if (!gp.size) chord = null;
+  endTrail();
+};
+gz.addEventListener('pointerup', gEnd); gz.addEventListener('pointercancel', gEnd);
+
+// ---- Modo: gestos / botones
+const modeBtn = document.getElementById('modeBtn');
+function setMode(g) {
+  document.body.classList.toggle('gest', g);
+  modeBtn.textContent = g ? '👆 Gestos' : '🔘 Botones';
+  try { localStorage.setItem('bl_pad_mode', g ? 'g' : 'b'); } catch (_) {}
+  gp.clear(); chord = null; state.sp = 0; sendState(true);
+}
+modeBtn.addEventListener('click', () => setMode(!document.body.classList.contains('gest')));
+{ let sv = null; try { sv = localStorage.getItem('bl_pad_mode'); } catch (_) {} setMode(sv !== 'b'); }
+setTimeout(() => gHint.classList.add('dim'), 25000);
+document.getElementById('pause').addEventListener('click', () => send({ t: 'pause' }));
+
+// ---- Pantalla completa + horizontal
+const over = document.getElementById('over');
+async function goFull() {
+  const d = document.documentElement;
+  try { if (d.requestFullscreen) await d.requestFullscreen({ navigationUI: 'hide' }); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); } catch (_) {}
+  try { await screen.orientation.lock('landscape'); } catch (_) {}
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen'); } catch (_) {}
+  over.style.display = 'none';
+}
+document.getElementById('go').addEventListener('click', goFull);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) over.style.display = 'flex'; });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+</script>
+</body>
+</html>
