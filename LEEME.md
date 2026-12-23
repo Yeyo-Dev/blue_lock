@@ -281,8 +281,29 @@ Los selectores de banca (local y rival) y de portero vuelven a estar disponibles
 
 ## Gestos v2, automatismos, finta y medio tiempo PVP
 - **Toque**: con balón = pase; sin balón = cambiar de jugador. **Deslizar**: con balón = tiro (a los lados respecto a tu apuntado = rosca); sin balón = entrada; con balón aéreo cerca (<170 px) = cabezazo/chilena hacia donde deslizas. **Toque + deslizar** = tiro con globo. **Doble toque** = finta. Mantener = sprint; 2 dedos = regate. El toque espera 170 ms (`TAP_DEFER` en `pad.html`) para distinguir doble toque; bájalo si lo sientes lento.
-- **Finta** (`feintBait` en `mecanicas.js`, cuesta 10 de stamina, 0.8 s de recarga): rivales a <135 px se lanzan a la entrada y quedan aturdidos; el portero a <280 px sale en picada; tú recibes un arranque de velocidad. No afecta a rivales controlados por una persona.
+- **Finta** (`feintBait` en `mecanicas.js`, cuesta 10 de stamina, 3.5 s de recarga (`FEINT_CD_MS`; rasgo **🎭 Fintero** (Nagi y Karasu): 5 fintas seguidas antes de recargar; aplica también al amago con teclado)): rivales a <135 px se lanzan a la entrada y quedan aturdidos; el portero a <280 px sale en picada; tú recibes un arranque de velocidad. No afecta a rivales controlados por una persona.
 - **Presión automática**: sin balón, con sprint apretado y a <36 px del rival con balón, da hombro (J) solo cada ~0.4 s. Funciona también con teclado (Shift).
 - **Salto automático** al control cuando el balón aéreo viene hacia ti.
 - El círculo de selección del equipo rojo es **rojo**.
 - Medio tiempo en PVP: dos tarjetas (azul a la izquierda, rojo a la derecha) y el modal ya no se corta (hace scroll).
+
+## Navegar los menús con control / celular
+- Nuevo `js/navegacion-menu.js` (`MenuNav`). Cuando hay un menú abierto (menú principal, medio tiempo, resultados, eliminatorias, QR), el foco (borde cian) se mueve al elemento más cercano en la dirección elegida.
+- **Control conectado:** D-pad o stick izquierdo = mover (mantener repite) · **A/✕** = OK · **B/○** = atrás. Con el foco en una lista, izquierda/derecha cambia la opción y A pasa a la siguiente.
+- **Celular (gestos):** joystick o deslizar = mover · toque = OK · doble toque = atrás. **Celular (botones):** joystick = mover · PAS = OK · DIS/REG = atrás. El celular muestra "MODO MENÚ" mientras tanto.
+- **Táctil en pantalla:** los menús ya se tocan directamente.
+- En menús los botones no disparan acciones de juego.
+
+## Modelo con rodillas/codos y Editor de animaciones
+- **Modelo**: brazos y piernas ahora son de dos tramos (muslo + pantorrilla con rodilla, brazo + antebrazo con codo), redondeados y con articulaciones esféricas y manos. `buildPlayer3DMesh` devuelve además `leftKnee/rightKnee/leftElbow/rightElbow`. Las animaciones por código siguen igual y `applyJointBend()` (en `jugador.js`) dobla rodillas y codos según el balanceo de cada extremidad (carrera, chute, chilena, barrida…).
+- **Editor de animaciones**: abre `editor-animaciones.html` (en la misma carpeta que `js/`, con el navegador; con internet por Three.js). Usa el modelo real del juego (elige personaje y equipo), edita frame a frame cada articulación (cuerpo, brazos, codos, piernas, rodillas, balón), onion skin, reproducción, espejar, intermedios, plantillas con las animaciones actuales del juego (`js/animaciones-base.js`) y guarda tu trabajo en el navegador.
+- **Exportar**: botón "Exportar al juego" → guarda el resultado como `js/animaciones-usuario.js` (reemplaza el archivo). Un clip con el nombre de un estado (`kick`, `trap`, `bicycle`, `header`, `tackle`, `dive`, `jump`, `sprint`, `walk`, `dribble1`…`dribble5`, `celebrate_run`, `idle`) reemplaza esa animación en partida; los clips que no coincidan no afectan nada. Se puede desactivar un clip con "Activo en el juego".
+- Motor: `js/animaciones-custom.js` (`AnimClips`). Los estados de acción avanzan con el temporizador del juego; `sprint/walk` con el ciclo de pasos.
+
+## Creador de personajes (`creador-personajes.html`)
+Ábrelo en el navegador (doble clic o desde tu servidor). Permite crear o editar personajes: nombre, dorsal, id, posición, nacionalidad (y **+ Nueva nación** con bandera emoji, aunque no exista en el manga), piel, pelo (colores, estilo y peinado de los existentes), pierna hábil, rasgos y los 8 stats + GRL.
+- **Balance**: sugiere un GRL con una regresión sobre todos los personajes de campo del juego (muestra el margen de error), la carta/tier resultante y la suma de stats.
+- **Comparar**: hasta 5 cartas de referencia con radar, tabla con diferencias (+/−), pierna y rasgos; "Más parecidos" lista los personajes más cercanos; "Usar de plantilla" copia stats/rasgos/pelo de una referencia.
+- **Vista previa**: modelo 3D real del juego y carta.
+- **Guardar**: "Guardar en mi lista" (navegador) y "Exportar al juego", que genera `js/personajes-custom.js`. Con "Guardar en el proyecto" eliges la carpeta del juego y lo escribe directo (Chrome/Edge); si no, descárgalo y reemplaza ese archivo. También exporta JSON. Si el id ya existe, el archivo sobrescribe sus campos (sirve para rebalancear personajes base).
+- Los modelos de extremidades volvieron a ser **cuadrados** (estilo futbolito) manteniendo rodillas y codos articulados.

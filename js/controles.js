@@ -360,6 +360,12 @@ function pollGamepad() {
     requestAnimationFrame(pollGamepad);
     const pad = getActiveGamepad();
     if (!pad || document.hidden) return;
+    // Menús: el control mueve el foco (A = OK, B = atrás) y no dispara acciones de juego
+    if (typeof MenuNav !== 'undefined' && MenuNav.active()) {
+        MenuNav.gamepad(pad, i => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5)));
+        for (const [name, list] of Object.entries(GAMEPAD_MAP)) if (Array.isArray(list)) gpPrev[name] = gpButton(pad, list);
+        return;
+    }
 
     // --- Stick izquierdo: movimiento analógico ---
     const lx = pad.axes[0] || 0, ly = pad.axes[1] || 0;

@@ -207,7 +207,7 @@ const characterDB = {
         id: 'nagi', name: 'Seishiro Nagi', short: 'NAG', num: 7, isGK: false,
         nat: 'JPN', pos: 'ST',
         skin: 'light', hair: '#f8fafc', hairSecondary: null, hairStyle: 'solid',
-        traits: ['poacher', 'acrobatic'],
+        traits: ['poacher', 'acrobatic', 'fintero'],
         vel: 78, ace: 80, fon: 66, pot: 74, con: 92, pas: 80, dis: 86, ent: 30, grl: 84
     },
     bachira: {
@@ -250,7 +250,7 @@ const characterDB = {
         id: 'karasu', name: 'Tabito Karasu', short: 'KAR', num: 6, isGK: false,
         nat: 'JPN', pos: 'CM',
         skin: 'light', hair: '#111827', hairSecondary: '#552e81', hairStyle: 'gradient',
-        traits: ['genius'],
+        traits: ['genius', 'fintero'],
         vel: 70, ace: 70, fon: 80, pot: 78, con: 80, pas: 86, dis: 68, ent: 76, grl: 78
     },
     tokimitsu: {

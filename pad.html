@@ -50,6 +50,9 @@ body.red #joyKnob{background:#ef4444d9;border-color:#fecaca}
 #card .sg span{display:flex;justify-content:space-between}
 #card .tr{margin-top:.7vh;font-size:1.7vh;opacity:.9}
 #pause{position:absolute;left:50%;top:2vh;transform:translateX(-50%);z-index:8}
+#menuHint{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:9;background:#0b1220ee;border:2px solid #22d3ee;border-radius:2vh;padding:2.4vh 3vh;text-align:center;font-size:max(13px,3.4vh);line-height:1.7;display:none;pointer-events:none}
+body.menu #menuHint{display:block}
+body.menu #card{display:none !important}
 #gz{position:absolute;left:50%;top:0;width:50%;height:100%;display:none}
 body.gest #gz{display:block}
 body.gest #btns{display:none}
@@ -82,6 +85,7 @@ body.red #over button{background:#dc2626}
   <button id="modeBtn">👆 Gestos</button>
   <button id="pause">⏸</button>
   <div id="card"></div>
+  <div id="menuHint"><b style="color:#22d3ee">MODO MENÚ</b><br>Mover: <b>joystick</b> o <b>deslizar</b><br><b>Toque</b> = OK · <b>Doble toque</b> = atrás</div>
   <div id="joyHint">MOVER</div>
   <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
   <div id="gDiv"></div>
@@ -117,7 +121,7 @@ let ws = null;
 function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?role=pad&slot=' + slot);
   ws.onopen = () => { st.textContent = 'Conectado'; st.className = 'ok'; sendState(true); };
-  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } if (m.t === 'who' && m.s === slot) { const e = document.getElementById('pl'); e.textContent = m.n ? ('#' + m.num + ' ' + m.n + (m.role ? ' · ' + m.role : '')) : ''; e.style.color = m.col || '#fff'; drawCard(m); } };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } if (m.t === 'menu') { document.body.classList.toggle('menu', !!m.on); return; } if (m.t === 'who' && m.s === slot) { const e = document.getElementById('pl'); e.textContent = m.n ? ('#' + m.num + ' ' + m.n + (m.role ? ' · ' + m.role : '')) : ''; e.style.color = m.col || '#fff'; drawCard(m); } };
   ws.onclose = ws.onerror = () => { st.textContent = 'Reconectando…'; st.className = 'bad'; setTimeout(connect, 1000); };
 }
 connect();

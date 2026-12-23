@@ -19,6 +19,14 @@ const SharedGeo = {
     thigh: new THREE.BoxGeometry(0.42, 0.45, 0.45),
     calf: new THREE.BoxGeometry(0.36, 0.45, 0.38),
     boot: new THREE.BoxGeometry(0.38, 0.22, 0.58),
+    // Extremidades redondeadas en dos tramos (muslo/pantorrilla, brazo/antebrazo) con articulación
+    thighR: new THREE.BoxGeometry(0.42, 0.45, 0.45),
+    calfR: new THREE.BoxGeometry(0.36, 0.45, 0.38),
+    kneeBall: new THREE.BoxGeometry(0.37, 0.2, 0.42),     // cubo de articulación (estilo futbolito)
+    bootR: new THREE.BoxGeometry(0.38, 0.22, 0.58),
+    sleeveR: new THREE.BoxGeometry(0.34, 0.4, 0.36),
+    forearmR: new THREE.BoxGeometry(0.28, 0.55, 0.3),
+    elbowBall: new THREE.BoxGeometry(0.3, 0.2, 0.32),
     seatedThigh: new THREE.BoxGeometry(0.42, 0.38, 0.72),
     seatedCalf: new THREE.BoxGeometry(0.35, 0.78, 0.36),
     seatedBoot: new THREE.BoxGeometry(0.38, 0.22, 0.56),

@@ -224,12 +224,20 @@ const Mech = {
 
 
 // Finta (doble toque): el rival cercano se lanza a la entrada y el portero sale a interceptar antes de tiempo
+const FEINT_CD_MS = 3500;
+// Recarga de la finta: 1 uso y luego espera; el rasgo 'fintero' permite 5 seguidas (mín. 0.25 s entre cada una) antes de recargar
+function feintReady(p) {
+    const now = performance.now(), max = p.hasTrait('fintero') ? 5 : 1;
+    if (p._feintAt && now - p._feintAt > FEINT_CD_MS) p._feintN = 0;
+    if ((p._feintN || 0) >= max) return false;
+    if (p._feintAt && now - p._feintAt < 250) return false;
+    p._feintN = (p._feintN || 0) + 1; p._feintAt = now;
+    return true;
+}
 function feintBait(p) {
-    const now = performance.now();
-    if (p._feintAt && now - p._feintAt < 800) return;
     if (p.stamina < 12 || p.z > 0) return;
-    p._feintAt = now;
-    p.stamina -= 10;
+    if (!feintReady(p)) return;
+    p.stamina -= p.hasTrait('fintero') ? 6 : 10;
     p.visualState = 'dribble'; p.actionTimer = 15;
     const humanOpp = o => o.isActive && !aiVsAi && (o.team === 'blue' || REMOTE.red.connected);
     for (const o of players) {

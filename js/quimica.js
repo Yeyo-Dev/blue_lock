@@ -4,6 +4,7 @@
 // 5B. SISTEMA DE RASGOS Y REACCIONES QUÍMICAS (SINERGIAS)
 // ==========================================
 const TRAIT_META = {
+    fintero:   { label: 'Fintero',    icon: '🎭', color: '#fbbf24' },
     copycat:   { label: 'Camaleón',   icon: '🦎', color: '#c084fc' },
     trickster: { label: 'Impredecible', icon: '🃏', color: '#f43f5e' },
     winger:    { label: 'Bandero',    icon: '⚡', color: '#38bdf8' },

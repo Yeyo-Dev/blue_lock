@@ -226,6 +226,46 @@ function buildBenchPlayer3DMesh(charData, teamSide, xPos, zPos) {
     };
 }
 
+// Extremidades articuladas: la pierna/brazo rota en cadera/hombro y el tramo inferior rota en rodilla/codo.
+// Con rotación 0 en rodilla/codo la silueta es la misma de antes (pierna y brazo rectos).
+function makeJointedLeg(xOffset, thighMat, calfMat, bootMat) {
+    const legPivot = new THREE.Group();
+    legPivot.position.set(xOffset, 0.95, 0);
+    const thigh = new THREE.Mesh(SharedGeo.thighR, thighMat);
+    thigh.position.y = -0.2; thigh.castShadow = true;
+    legPivot.add(thigh);
+    const knee = new THREE.Group();
+    knee.position.y = -0.4;
+    const kneeBall = new THREE.Mesh(SharedGeo.kneeBall, calfMat);
+    kneeBall.castShadow = true;
+    knee.add(kneeBall);
+    const calf = new THREE.Mesh(SharedGeo.calfR, calfMat);
+    calf.position.y = -0.2; calf.castShadow = true;
+    knee.add(calf);
+    const boot = new THREE.Mesh(SharedGeo.bootR, bootMat);
+    boot.position.set(0, -0.45, 0.09); boot.castShadow = true;
+    knee.add(boot);
+    legPivot.add(knee);
+    legPivot.userData.joint = knee;
+    return legPivot;
+}
+function makeJointedArm(xOffset, sleeveMat, forearmMat) {
+    const armPivot = new THREE.Group();
+    armPivot.position.set(xOffset, 2.4, 0);
+    const sleeve = new THREE.Mesh(SharedGeo.sleeveR, sleeveMat);
+    sleeve.position.y = -0.18; sleeve.castShadow = true;
+    armPivot.add(sleeve);
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.36;
+    elbow.add(new THREE.Mesh(SharedGeo.elbowBall, sleeveMat));
+    const forearm = new THREE.Mesh(SharedGeo.forearmR, forearmMat);
+    forearm.position.y = -0.26; forearm.castShadow = true;
+    elbow.add(forearm);
+    armPivot.add(elbow);
+    armPivot.userData.joint = elbow;
+    return armPivot;
+}
+
 function buildPlayer3DMesh(player) {
     const root = new THREE.Group();
     const bodyPivot = new THREE.Group();
@@ -252,43 +292,13 @@ function buildPlayer3DMesh(player) {
         head.castShadow = true;
         bodyPivot.add(head);
 
-        function makeBLManLeg(xOffset) {
-            const legPivot = new THREE.Group();
-            legPivot.position.set(xOffset, 0.95, 0);
-            const thigh = new THREE.Mesh(SharedGeo.thigh, blmMats.bodyMat);
-            thigh.position.y = -0.2;
-            thigh.castShadow = true;
-            legPivot.add(thigh);
-
-            const calf = new THREE.Mesh(SharedGeo.calf, blmMats.bodyMat);
-            calf.position.y = -0.6;
-            calf.castShadow = true;
-            legPivot.add(calf);
-
-            const boot = new THREE.Mesh(SharedGeo.boot, blmMats.bodyMat);
-            boot.position.set(0, -0.85, 0.08);
-            boot.castShadow = true;
-            legPivot.add(boot);
-            return legPivot;
-        }
+        const makeBLManLeg = x => makeJointedLeg(x, blmMats.bodyMat, blmMats.bodyMat, blmMats.bodyMat);
         const leftLeg = makeBLManLeg(-0.32);
         const rightLeg = makeBLManLeg(0.32);
         bodyPivot.add(leftLeg);
         bodyPivot.add(rightLeg);
 
-        function makeBLManArm(xOffset) {
-            const armPivot = new THREE.Group();
-            armPivot.position.set(xOffset, 2.4, 0);
-            const sleeve = new THREE.Mesh(SharedGeo.sleeve, blmMats.bodyMat);
-            sleeve.position.y = -0.18;
-            armPivot.add(sleeve);
-
-            const forearm = new THREE.Mesh(SharedGeo.forearm, blmMats.bodyMat);
-            forearm.position.y = -0.62;
-            forearm.castShadow = true;
-            armPivot.add(forearm);
-            return armPivot;
-        }
+        const makeBLManArm = x => makeJointedArm(x, blmMats.bodyMat, blmMats.bodyMat);
         const leftArm = makeBLManArm(-0.78);
         const rightArm = makeBLManArm(0.78);
         bodyPivot.add(leftArm);
@@ -317,7 +327,7 @@ function buildPlayer3DMesh(player) {
         root.add(labelSprite);
 
         scene.add(root);
-        return { root, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, activeRing, dribbleRing, aimArrow, labelSprite };
+        return { root, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, leftKnee: leftLeg.userData.joint, rightKnee: rightLeg.userData.joint, leftElbow: leftArm.userData.joint, rightElbow: rightArm.userData.joint, activeRing, dribbleRing, aimArrow, labelSprite };
     }
 
     const skinMat = resolveSkinMaterial(player.charData.skin);
@@ -341,47 +351,15 @@ function buildPlayer3DMesh(player) {
     const hair3D = buildPlayerHair3D(player.charData, 2.95);
     bodyPivot.add(hair3D);
 
-    function makeLeg(xOffset) {
-        const legPivot = new THREE.Group();
-        legPivot.position.set(xOffset, 0.95, 0);
-        const thigh = new THREE.Mesh(SharedGeo.thigh, kitMats.legMat);
-        thigh.position.y = -0.2;
-        thigh.castShadow = true;
-        legPivot.add(thigh);
-
-        const calfMat = kitMats.isFullBodysuit ? kitMats.legMat : skinMat;
-        const calf = new THREE.Mesh(SharedGeo.calf, calfMat);
-        calf.position.y = -0.6;
-        calf.castShadow = true;
-        legPivot.add(calf);
-
-        const boot = new THREE.Mesh(SharedGeo.boot, SharedMat.boot);
-        boot.position.set(0, -0.85, 0.08);
-        boot.castShadow = true;
-        legPivot.add(boot);
-        return legPivot;
-    }
+    const calfMatN = kitMats.isFullBodysuit ? kitMats.legMat : skinMat;
+    const makeLeg = x => makeJointedLeg(x, kitMats.legMat, calfMatN, SharedMat.boot);
     const leftLeg = makeLeg(-0.32);
     const rightLeg = makeLeg(0.32);
     bodyPivot.add(leftLeg);
     bodyPivot.add(rightLeg);
 
-    function makeArm(xOffset) {
-        const armPivot = new THREE.Group();
-        armPivot.position.set(xOffset, 2.4, 0);
-        const sleeve = new THREE.Mesh(SharedGeo.sleeve, kitMats.sleeveMat);
-        sleeve.position.y = -0.18;
-        armPivot.add(sleeve);
-
-        const forearmMat = player.isGK
-            ? SharedMat.gkGloves
-            : (kitMats.isFullBodysuit ? kitMats.sleeveMat : skinMat);
-        const forearm = new THREE.Mesh(SharedGeo.forearm, forearmMat);
-        forearm.position.y = -0.62;
-        forearm.castShadow = true;
-        armPivot.add(forearm);
-        return armPivot;
-    }
+    const forearmMatN = player.isGK ? SharedMat.gkGloves : (kitMats.isFullBodysuit ? kitMats.sleeveMat : skinMat);
+    const makeArm = x => makeJointedArm(x, kitMats.sleeveMat, forearmMatN);
     const leftArm = makeArm(-0.78);
     const rightArm = makeArm(0.78);
     bodyPivot.add(leftArm);
@@ -410,5 +388,5 @@ function buildPlayer3DMesh(player) {
     root.add(labelSprite);
 
     scene.add(root);
-    return { root, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, activeRing, dribbleRing, aimArrow, labelSprite };
+    return { root, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, leftKnee: leftLeg.userData.joint, rightKnee: rightLeg.userData.joint, leftElbow: leftArm.userData.joint, rightElbow: rightArm.userData.joint, activeRing, dribbleRing, aimArrow, labelSprite };
 }

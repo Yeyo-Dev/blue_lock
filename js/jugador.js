@@ -4,6 +4,20 @@
 const DEF_PUSH = { lastMan: 0.42, cb: 0.50, fb: 0.54, cbSide: 0.42 };
 const ATT_DROP = { finalThird: 0.62, stLow: 0.36, stTrack: 170 };
 
+// Doblez natural de rodillas y codos a partir de la rotación de muslo/brazo (x>0 en la pierna = hacia atrás)
+function applyJointBend(rig) {
+    const { leftLeg, rightLeg, leftArm, rightArm, leftKnee, rightKnee, leftElbow, rightElbow } = rig;
+    if (!leftKnee) return;
+    const knee = (leg, k) => { const x = leg.rotation.x; k.rotation.x = Math.min(2.4, 0.1 + Math.max(0, x) * 1.25 + Math.max(0, -x) * 0.22); };
+    const elbow = (arm, e) => {
+        const x = arm.rotation.x;
+        let b = 0.25 + 0.7 * Math.min(1, Math.max(0, -x)) + Math.max(0, x) * 0.2;
+        if (Math.abs(x) > 1.4 || Math.abs(arm.rotation.z) > 1.8) b = 0.12;     // brazos estirados (portero en vuelo, festejo)
+        e.rotation.x = -Math.min(2.0, b);
+    };
+    knee(leftLeg, leftKnee); knee(rightLeg, rightKnee); elbow(leftArm, leftElbow); elbow(rightArm, rightElbow);
+}
+
 class Player {
     constructor(x, y, color, team, charData, role) {
         this.startX = x;
@@ -686,7 +700,9 @@ class Player {
                     let isFake = (advInput === 'backward');
                     let curveForce = (advInput === 'right') ? 1 : (advInput === 'left' ? -1 : 0);
 
-                    if (isFake) {
+                    if (isFake && !feintReady(this)) {
+                        keys.j = false; keys.k = false;
+                    } else if (isFake) {
                         this.stamina = Math.max(0, this.stamina - 15);
                         this.visualState = 'dribble';
                         this.actionTimer = 15;
@@ -2002,6 +2018,7 @@ class Player {
 
         leftLeg.rotation.set(0, 0, 0);
         rightLeg.rotation.set(0, 0, 0);
+        for (const jn of [this.rig.leftKnee, this.rig.rightKnee, this.rig.leftElbow, this.rig.rightElbow]) if (jn) jn.rotation.set(0, 0, 0);
         leftArm.rotation.set(0, 0, 0.1);
         rightArm.rotation.set(0, 0, -0.1);
 
@@ -2253,6 +2270,10 @@ class Player {
             leftLeg.rotation.x = hop * 0.5;
             rightLeg.rotation.x = -hop * 0.5;
         }
+
+        // Rodillas y codos: se doblan según el balanceo de cada extremidad (si hay un clip del editor, él manda)
+        if (typeof AnimClips !== 'undefined' && AnimClips.applyState(this)) { /* pose del editor aplicada */ }
+        else applyJointBend(this.rig);
 
         activeRing.visible = this.isActive;
         activeRing.material = this.team === 'red' ? SharedMat.activeRingRed : SharedMat.activeRing;

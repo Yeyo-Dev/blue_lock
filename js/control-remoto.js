@@ -32,6 +32,7 @@ function remoteArrows(R, team, ang) {
 // Mensajes de pad.html: estado continuo {x,y,sp} y eventos {t:'act'|'sw'|'pause'} (igual que el control táctil de la pantalla)
 function remoteApply(m) {
     const team = m.s === 'red' ? 'red' : 'blue';
+    if (typeof MenuNav !== 'undefined' && MenuNav.active() && m.t !== 'who') { MenuNav.remote(m, team); return; }   // en menús, el celular navega
     const R = REMOTE[team];
     if (m.t === 'pause') { document.getElementById('pauseBtn').click(); return; }
     if (m.t === 'sw') { if (typeof Replay !== 'undefined' && Replay.active) { Replay.skip(); return; } R.touches[' '] = true; return; }
@@ -174,11 +175,13 @@ remoteConnect();
 
 // ---- Nombre del jugador controlado, enviado a cada celular ----
 (function () {
-    const last = { blue: '', red: '' };
+    const last = { blue: '', red: '', menu: null };
     setInterval(() => {
         const ws = REMOTE.ws;
         if (!ws || ws.readyState !== 1) return;
         const now = Date.now();
+        const menuOn = typeof MenuNav !== 'undefined' && MenuNav.active();
+        if (menuOn !== last.menu || (now % 3000 < 250 && menuOn)) { last.menu = menuOn; ws.send(JSON.stringify({ t: 'menu', on: menuOn })); }
         for (const team of ['blue', 'red']) {
             if (!REMOTE[team].connected) { last[team] = ''; continue; }
             const p = team === 'blue' ? (typeof activeBluePlayer !== 'undefined' ? activeBluePlayer : null)

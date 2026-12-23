@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLUE LOCK · Creador de personajes</title>
+<style>
+:root{--bg:#050811;--panel:#0a1226;--line:#16264a;--cy:#22d3ee;--tx:#e2e8f0;--mut:#94a3b8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--tx);font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:10;background:#070d1cf2;border-bottom:1px solid var(--line);padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:15px;margin:0;letter-spacing:.06em;text-transform:uppercase}
+header h1 small{color:var(--cy);font-size:11px;border:1px solid #22d3ee55;border-radius:5px;padding:1px 6px;margin-left:6px}
+button,select,input,textarea{font:inherit}
+button{background:#0f172a;color:var(--tx);border:1px solid #334155;border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--cy)}
+button.pri{background:linear-gradient(90deg,#06b6d4,#2563eb);color:#02111a;font-weight:700;border:0}
+button.danger{background:#2a0a14;border-color:#9f1239;color:#fda4af}
+button.sm{padding:2px 7px;font-size:11px}
+select,input[type=text],input[type=number]{background:#0f172a;color:#a5f3fc;border:1px solid #334155;border-radius:6px;padding:5px 7px;width:100%}
+input[type=color]{width:44px;height:30px;padding:0;border:1px solid #334155;border-radius:6px;background:none}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:minmax(330px,1fr) minmax(300px,380px) minmax(340px,1.1fr);gap:12px;padding:12px;align-items:start}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.card h2{margin:0 0 9px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--cy)}
+.f{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;flex:1;min-width:90px}
+.f>label{font-size:11px;color:var(--mut)}
+.st{display:flex;align-items:center;gap:7px;margin:5px 0}
+.st label{width:104px;font-size:12px}
+.st input[type=range]{flex:1;accent-color:var(--cy)}
+.st input[type=number]{width:58px;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid #334155;border-radius:99px;padding:3px 9px;cursor:pointer;font-size:12px;background:#0b1224}
+.chip.on{background:#083344;border-color:var(--cy);color:#a5f3fc}
+#view3d{width:100%;height:290px;border-radius:8px;background:radial-gradient(circle at 50% 35%,#13264d,#050811);display:block}
+.pcard{border:2px solid #fff;border-radius:14px;padding:12px;margin-top:10px}
+.pcard .top{display:flex;justify-content:space-between;align-items:flex-start}
+.pcard .g{font-size:38px;font-weight:900;line-height:1}
+.pcard .nm{font-size:18px;font-weight:900;margin:4px 0 2px}
+.pcard .sub{font-size:11px;opacity:.85;margin-bottom:7px}
+.pcard .sg{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;font-size:13px;font-weight:700}
+.pcard .sg span{display:flex;justify-content:space-between}
+.tr{display:inline-block;border:1px solid;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin:5px 4px 0 0}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:4px 6px;text-align:center;border-bottom:1px solid #12203d}
+th{color:var(--mut);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+.up{color:#4ade80}.dn{color:#f87171}.eq{color:#64748b}
+.sim{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 7px;border-radius:6px;border:1px solid #14223f;margin-bottom:4px;background:#0b1224}
+.sim b{color:#e2e8f0}
+.hint{color:var(--mut);font-size:11px}
+.pill{display:inline-block;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700}
+#toast{position:fixed;right:14px;top:62px;background:var(--cy);color:#02111a;font-weight:700;padding:7px 12px;border-radius:7px;opacity:0;transition:opacity .2s;z-index:50;pointer-events:none}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:40}
+.modal.show{display:flex}
+.box{background:#081021;border:1px solid #22d3ee66;border-radius:10px;width:100%;max-width:860px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.box textarea{flex:1;min-height:300px;background:#040710;color:#bae6fd;border:0;padding:12px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:none}
+.box .foot,.box .hd{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.box .hd{border-bottom:1px solid #0f1b33}.box .foot{border-top:1px solid #0f1b33}
+#err{display:none;position:fixed;left:10px;bottom:10px;background:#7f1d1d;color:#fff;padding:8px;border-radius:6px;max-width:60vw;z-index:60;white-space:pre-wrap;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Blue Lock <small>Creador de personajes</small></h1>
+  <div class="row">
+    <select id="selLoad" style="width:230px" title="Cargar personaje existente para editarlo"></select>
+    <button id="btnLoad">Editar</button>
+    <button id="btnNew">Nuevo</button>
+    <button id="btnSave" class="pri">Guardar en mi lista</button>
+    <button id="btnExport">Exportar al juego</button>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- ===== Columna 1: datos ===== -->
+  <div>
+    <div class="card">
+      <h2>Identidad</h2>
+      <div class="row">
+        <div class="f" style="flex:2"><label>Nombre</label><input type="text" id="fName" placeholder="Nombre completo"></div>
+        <div class="f"><label>Corto (3-4)</label><input type="text" id="fShort" maxlength="4"></div>
+        <div class="f" style="max-width:80px"><label>Dorsal</label><input type="number" id="fNum" min="1" max="99"></div>
+      </div>
+      <div class="row">
+        <div class="f"><label>ID (se genera solo)</label><input type="text" id="fId"></div>
+        <div class="f"><label>Posición</label><select id="fPos"></select></div>
+      </div>
+      <div class="row">
+        <div class="f"><label>Nacionalidad</label><select id="fNat"></select></div>
+        <div class="f" style="flex:0 0 auto;justify-content:flex-end"><button id="btnNat" class="sm">+ Nueva nación</button></div>
+      </div>
+      <div class="row">
+        <div class="f" style="flex:0 0 auto"><label>Portero</label><label class="row" style="gap:5px;color:var(--tx);font-size:13px"><input type="checkbox" id="fGK"> Es portero</label></div>
+        <div class="f"><label>Piel</label><select id="fSkin"><option value="light">Clara</option><option value="tan">Morena</option><option value="dark">Oscura</option></select></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pelo</h2>
+      <div class="row">
+        <div class="f" style="flex:0 0 auto"><label>Color</label><input type="color" id="fHair" value="#222222"></div>
+        <div class="f" style="flex:0 0 auto"><label>Secundario</label><div class="row" style="gap:5px"><input type="color" id="fHair2" value="#888888"><label class="row" style="gap:4px;color:var(--tx)"><input type="checkbox" id="fUse2"> usar</label></div></div>
+        <div class="f"><label>Estilo de color</label><select id="fHStyle"><option value="solid">Sólido</option><option value="layered">Por capas</option><option value="gradient">Degradado</option></select></div>
+      </div>
+      <div class="f"><label>Peinado (forma)</label><select id="fShape"></select></div>
+      <div class="hint">Los peinados son los que ya existen en el juego (los del visor de cabellos). Puedes copiar el de otro personaje desde "Plantilla de referencia".</div>
+    </div>
+
+    <div class="card">
+      <h2>Pierna hábil</h2>
+      <div class="row" style="margin-bottom:6px">
+        <button class="sm" data-leg="3,5">Diestro</button><button class="sm" data-leg="5,3">Zurdo</button><button class="sm" data-leg="5,5">Ambidiestro</button>
+      </div>
+      <div class="row">
+        <div class="f"><label>Izquierda (1-5)</label><input type="number" id="fL" min="1" max="5" value="3"></div>
+        <div class="f"><label>Derecha (1-5)</label><input type="number" id="fR" min="1" max="5" value="5"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rasgos</h2>
+      <div class="chips" id="traits"></div>
+    </div>
+  </div>
+
+  <!-- ===== Columna 2: stats + vista ===== -->
+  <div>
+    <div class="card">
+      <h2>Stats</h2>
+      <div id="stats"></div>
+      <div class="st" style="margin-top:10px;border-top:1px solid #12203d;padding-top:10px"><label><b>GRL</b> (general)</label><input type="range" id="grlR" min="40" max="99" value="80"><input type="number" id="grlN" min="40" max="99" value="80"></div>
+      <div class="row" style="margin-top:4px"><button id="btnSug" class="sm">Aplicar GRL sugerido</button><span id="sug" class="hint"></span></div>
+      <div class="hint" style="margin-top:6px" id="tierInfo"></div>
+    </div>
+    <div class="card">
+      <h2>Vista previa</h2>
+      <canvas id="view3d"></canvas>
+      <div class="pcard" id="pcard"></div>
+    </div>
+  </div>
+
+  <!-- ===== Columna 3: comparar ===== -->
+  <div>
+    <div class="card">
+      <h2>Comparar con otras cartas</h2>
+      <div class="row" style="margin-bottom:8px">
+        <select id="selRef" style="flex:1"></select>
+        <button id="btnAddRef">+ Comparar</button>
+        <button id="btnBase" title="Copia stats, rasgos, pierna y pelo de la primera referencia">Usar de plantilla</button>
+      </div>
+      <div class="chips" id="refChips" style="margin-bottom:8px"></div>
+      <canvas id="radar" width="360" height="300" style="width:100%;max-width:420px;display:block;margin:0 auto 6px"></canvas>
+      <div style="overflow-x:auto"><table id="cmp"></table></div>
+    </div>
+    <div class="card">
+      <h2>Más parecidos</h2>
+      <div class="hint" style="margin-bottom:6px">Por distancia de stats (y misma posición). Útil para ubicar al nuevo entre sus pares.</div>
+      <div id="similar"></div>
+    </div>
+    <div class="card">
+      <h2>Mis personajes</h2>
+      <div id="mine"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mExport"><div class="box">
+  <div class="hd"><b>Exportar al juego</b><button id="xClose">✕</button></div>
+  <textarea id="xText" readonly></textarea>
+  <div class="foot"><span class="hint">Se guarda como <b>js/personajes-custom.js</b>. Con "Guardar en el proyecto" eliges la carpeta del juego y se escribe directo (Chrome/Edge).</span>
+    <div class="row"><button id="xDisk" class="pri">Guardar en el proyecto</button><button id="xCopy">Copiar</button><button id="xDown">Descargar .js</button><button id="xJson">Descargar JSON</button></div></div>
+</div></div>
+<div class="modal" id="mNat"><div class="box" style="max-width:420px">
+  <div class="hd"><b>Nueva nación</b><button id="nClose">✕</button></div>
+  <div style="padding:12px 14px">
+    <div class="f"><label>Código (3 letras)</label><input type="text" id="nCode" maxlength="4" placeholder="KOR"></div>
+    <div class="f"><label>Nombre</label><input type="text" id="nName" placeholder="Corea del Sur"></div>
+    <div class="f"><label>Bandera (emoji)</label><input type="text" id="nFlag" placeholder="🇰🇷"></div>
+  </div>
+  <div class="foot"><span></span><button id="nGo" class="pri">Agregar</button></div>
+</div></div>
+<div id="toast"></div><div id="err"></div>
+<div id="dragIndicator" style="display:none"><div class="di-line"></div><div class="di-label"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+let cameraMode = 0;
+window.addEventListener('error', e => { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent += (e.message || e.error) + '\n'; });
+</script>
+<script src="js/config.js"></script>
+<script src="js/jugadores-datos.js"></script>
+<script src="js/plantillas-clubes.js"></script>
+<script src="js/personajes-custom.js"></script>
+<script src="js/cartas.js"></script>
+<script src="js/quimica.js"></script>
+<script src="js/piernas.js"></script>
+<script src="js/materiales-uniformes.js"></script>
+<script src="js/cabello.js"></script>
+<script src="js/modelos-3d.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const STAT_KEYS = ['vel', 'ace', 'fon', 'pot', 'con', 'pas', 'dis', 'ent'];
+const STAT_NAMES = { vel: 'Velocidad', ace: 'Aceleración', fon: 'Fondo', pot: 'Potencia', con: 'Control', pas: 'Pase', dis: 'Disparo', ent: 'Entrada' };
+const REF_COLORS = ['#22d3ee', '#f59e0b', '#a78bfa', '#4ade80', '#f472b6'];
+const STORE = 'bl_creador_v1';
+const toast = m => { const t = $('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, 1800); };
+
+// ---------- Datos propios (archivo + navegador) ----------
+let mine = {};            // id -> personaje
+let myNations = {};
+(function load() {
+  try { Object.assign(mine, JSON.parse(JSON.stringify(CUSTOM_CHARACTERS))); Object.assign(myNations, CUSTOM_NATIONS); } catch (_) {}
+  try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) { Object.assign(mine, s.chars || {}); Object.assign(myNations, s.nations || {}); } } catch (_) {}
+  Object.assign(NATIONS, myNations);
+})();
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ chars: mine, nations: myNations })); } catch (_) {} };
+
+// ---------- Formulario ----------
+const blank = () => ({ id: '', name: '', short: '', num: 99, isGK: false, nat: 'JPN', pos: 'ST', skin: 'light', hair: '#222222', hairSecondary: null, hairStyle: 'solid', hairShape: '', traits: [],
+  vel: 75, ace: 75, fon: 75, pot: 75, con: 75, pas: 75, dis: 75, ent: 50, grl: 80, L_leg: 3, R_leg: 5 });
+let cur = blank(), idTouched = false, refs = [];
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+function buildStatic() {
+  $('fPos').innerHTML = Object.entries(POS_META).map(([k, v]) => `<option value="${k}">${k} · ${v.label}</option>`).join('');
+  fillNations();
+  $('fShape').innerHTML = '<option value="">(según el personaje / ninguno)</option>' + Object.keys(HAIR_SHAPES).map(k => `<option value="${k}">${k}</option>`).join('');
+  $('traits').innerHTML = Object.entries(TRAIT_META).map(([k, m]) => `<span class="chip" data-t="${k}" style="--c:${m.color}">${m.icon} ${m.label}</span>`).join('');
+  $('traits').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; const t = c.dataset.t, i = cur.traits.indexOf(t); if (i >= 0) cur.traits.splice(i, 1); else cur.traits.push(t); sync(); };
+  $('stats').innerHTML = STAT_KEYS.map(k => `<div class="st"><label>${STAT_NAMES[k]}</label><input type="range" min="30" max="99" id="r_${k}"><input type="number" min="30" max="99" id="n_${k}"></div>`).join('');
+  STAT_KEYS.forEach(k => { const set = v => { cur[k] = Math.max(30, Math.min(99, parseInt(v) || 30)); sync(true); }; $('r_' + k).oninput = e => set(e.target.value); $('n_' + k).oninput = e => set(e.target.value); });
+  const g = v => { cur.grl = Math.max(40, Math.min(99, parseInt(v) || 40)); sync(true); };
+  $('grlR').oninput = e => g(e.target.value); $('grlN').oninput = e => g(e.target.value);
+  const bind = (id, fn) => { $(id).addEventListener('input', e => { fn(e.target); sync(true); }); };
+  bind('fName', el => { cur.name = el.value; if (!idTouched) { cur.id = slug(cur.name); } if (!$('fShort').dataset.t) cur.short = cur.name.replace(/[^A-Za-zÁÉÍÓÚÑ ]/g, '').split(' ').pop().slice(0, 3).toUpperCase(); });
+  bind('fShort', el => { el.dataset.t = 1; cur.short = el.value.toUpperCase(); });
+  bind('fNum', el => cur.num = parseInt(el.value) || 0);
+  bind('fId', el => { idTouched = true; cur.id = slug(el.value); });
+  bind('fPos', el => { cur.pos = el.value; if (cur.pos === 'GK') cur.isGK = true; });
+  bind('fNat', el => cur.nat = el.value);
+  bind('fGK', el => { cur.isGK = el.checked; if (el.checked) cur.pos = 'GK'; });
+  bind('fSkin', el => cur.skin = el.value);
+  bind('fHair', el => cur.hair = el.value);
+  bind('fHair2', el => { if ($('fUse2').checked) cur.hairSecondary = el.value; });
+  bind('fUse2', el => { cur.hairSecondary = el.checked ? $('fHair2').value : null; if (!el.checked) cur.hairStyle = 'solid'; else if (cur.hairStyle === 'solid') cur.hairStyle = 'layered'; });
+  bind('fHStyle', el => { cur.hairStyle = el.value; if (el.value !== 'solid' && !cur.hairSecondary) { cur.hairSecondary = $('fHair2').value; } });
+  bind('fShape', el => cur.hairShape = el.value);
+  bind('fL', el => cur.L_leg = Math.max(1, Math.min(5, parseInt(el.value) || 1)));
+  bind('fR', el => cur.R_leg = Math.max(1, Math.min(5, parseInt(el.value) || 1)));
+  document.querySelectorAll('[data-leg]').forEach(b => b.onclick = () => { const [l, r] = b.dataset.leg.split(',').map(Number); cur.L_leg = l; cur.R_leg = r; sync(); });
+}
+function fillNations() { $('fNat').innerHTML = Object.entries(NATIONS).map(([k, v]) => `<option value="${k}">${v.flag} ${v.name} (${k})</option>`).join(''); }
+
+function sync(fromInput) {
+  if (!fromInput) {
+    $('fName').value = cur.name; $('fShort').value = cur.short; $('fNum').value = cur.num; $('fId').value = cur.id; $('fPos').value = cur.pos; $('fNat').value = cur.nat;
+    $('fGK').checked = !!cur.isGK; $('fSkin').value = cur.skin; $('fHair').value = cur.hair; $('fUse2').checked = !!cur.hairSecondary; if (cur.hairSecondary) $('fHair2').value = cur.hairSecondary;
+    $('fHStyle').value = cur.hairStyle || 'solid'; $('fShape').value = cur.hairShape || ''; $('fL').value = cur.L_leg; $('fR').value = cur.R_leg;
+  } else { $('fId').value = cur.id; if (!$('fShort').dataset.t) $('fShort').value = cur.short; }
+  STAT_KEYS.forEach(k => { $('r_' + k).value = cur[k]; $('n_' + k).value = cur[k]; });
+  $('grlR').value = cur.grl; $('grlN').value = cur.grl;
+  document.querySelectorAll('#traits .chip').forEach(c => { const on = cur.traits.includes(c.dataset.t); c.classList.toggle('on', on); c.style.borderColor = on ? c.style.getPropertyValue('--c') : ''; });
+  renderCard(); renderCompare(); renderSimilar(); renderSuggest(); schedule3D();
+}
+
+// ---------- GRL sugerido (regresión lineal sobre todo el catálogo de campo) ----------
+let model = null;
+function fitModel() {
+  const rows = Object.values(characterDB).filter(c => !c.isGK && STAT_KEYS.every(k => typeof c[k] === 'number') && typeof c.grl === 'number');
+  const n = STAT_KEYS.length + 1, A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
+  rows.forEach(c => { const x = [1, ...STAT_KEYS.map(k => c[k])]; for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += x[i] * x[j]; A[i][n] += x[i] * c.grl; } });
+  for (let i = 0; i < n; i++) A[i][i] += 1e-6;
+  for (let i = 0; i < n; i++) { let m = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r; [A[i], A[m]] = [A[m], A[i]]; for (let r = 0; r < n; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c <= n; c++) A[r][c] -= f * A[i][c]; } }
+  const w = A.map((r, i) => r[n] / r[i]);
+  const pred = c => w[0] + STAT_KEYS.reduce((s, k, i) => s + w[i + 1] * c[k], 0);
+  let ss = 0, st = 0; const mean = rows.reduce((s, c) => s + c.grl, 0) / rows.length;
+  rows.forEach(c => { ss += (c.grl - pred(c)) ** 2; st += (c.grl - mean) ** 2; });
+  model = { pred, r2: 1 - ss / st, n: rows.length, rmse: Math.sqrt(ss / rows.length) };
+}
+function renderSuggest() {
+  if (!model) fitModel();
+  const s = Math.round(model.pred(cur));
+  $('sug').textContent = `Sugerido ${s} (±${model.rmse.toFixed(1)}; ajustado con ${model.n} personajes)`;
+  $('btnSug').dataset.v = s;
+  const t = cardTier(cur.grl);
+  $('tierInfo').innerHTML = `Carta <span class="pill" style="background:${t.optBg};color:${t.text}">${t.icon} ${t.id}</span> · Suma de stats ${STAT_KEYS.reduce((a, k) => a + cur[k], 0)} · Diferencia con el sugerido ${cur.grl - s >= 0 ? '+' : ''}${cur.grl - s}`;
+}
+$('btnSug').onclick = () => { cur.grl = Math.max(40, Math.min(99, parseInt($('btnSug').dataset.v))); sync(); toast('GRL aplicado'); };
+
+// ---------- Carta ----------
+function renderCard() {
+  const t = cardTier(cur.grl), nat = NATIONS[cur.nat];
+  const el = $('pcard'); el.style.background = t.bg; el.style.borderColor = t.color; el.style.boxShadow = `0 0 18px ${t.glow || 'transparent'}`; el.style.color = t.text || '#fff';
+  const trs = cur.traits.map(k => TRAIT_META[k] ? `<span class="tr" style="color:${TRAIT_META[k].color};border-color:${TRAIT_META[k].color}88">${TRAIT_META[k].icon} ${TRAIT_META[k].label}</span>` : '').join('');
+  el.innerHTML = `<div class="top"><div><div class="g">${cur.grl}</div><div style="font-weight:800">${cur.pos}</div></div><div style="text-align:right;font-weight:800">#${cur.num}<div style="font-size:20px">${nat ? nat.flag : ''}</div></div></div>
+    <div class="nm">${cur.name || 'Sin nombre'}</div><div class="sub">${cur.short} · ${footOf(cur)}</div>
+    <div class="sg">${STAT_KEYS.map(k => `<span><span style="opacity:.7">${STAT_NAMES[k].slice(0, 3).toUpperCase()}</span><b>${cur[k]}</b></span>`).join('')}</div>${trs}`;
+}
+const footOf = c => c.L_leg > c.R_leg ? 'Zurdo' : (c.R_leg > c.L_leg ? 'Diestro' : 'Ambidiestro');
+
+// ---------- Comparar ----------
+function fillRefSelect() {
+  const list = Object.values(characterDB).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+  const opt = c => `<option value="${c.id}">${cardTier(c.grl).icon} ${c.name} · ${c.pos} · ${c.grl}</option>`;
+  const html = list.map(opt).join('');
+  $('selRef').innerHTML = html; $('selLoad').innerHTML = '<option value="">— elegir personaje —</option>' + html;
+}
+function refChar(id) { return characterDB[id] || mine[id]; }
+function renderCompare() {
+  $('refChips').innerHTML = refs.map((id, i) => { const c = refChar(id); return c ? `<span class="chip on" style="border-color:${REF_COLORS[i]};color:${REF_COLORS[i]}">${c.name} · ${c.grl} <b data-rm="${id}" style="margin-left:5px;cursor:pointer">✕</b></span>` : ''; }).join('') || '<span class="hint">Agrega una referencia (por ejemplo Kunigami para comparar a un delantero potente).</span>';
+  $('refChips').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { refs = refs.filter(x => x !== b.dataset.rm); renderCompare(); });
+  const rc = refs.map(refChar).filter(Boolean);
+  let h = `<tr><th></th><th style="color:#fff">${cur.name || 'Nuevo'}</th>${rc.map((c, i) => `<th style="color:${REF_COLORS[i]}">${c.short || c.name}</th>`).join('')}</tr>`;
+  const rows = [...STAT_KEYS.map(k => [STAT_NAMES[k], k]), ['GRL', 'grl']];
+  rows.forEach(([lab, k]) => {
+    h += `<tr><td>${lab}</td><td><b>${cur[k]}</b></td>` + rc.map(c => { const d = cur[k] - c[k]; return `<td>${c[k]} <span class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'eq'}">${d > 0 ? '+' : ''}${d}</span></td>`; }).join('') + '</tr>';
+  });
+  const sum = o => STAT_KEYS.reduce((a, k) => a + o[k], 0);
+  h += `<tr><td>Suma</td><td><b>${sum(cur)}</b></td>` + rc.map(c => { const d = sum(cur) - sum(c); return `<td>${sum(c)} <span class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'eq'}">${d > 0 ? '+' : ''}${d}</span></td>`; }).join('') + '</tr>';
+  h += `<tr><td>Pierna</td><td>${footOf(cur)}</td>${rc.map(c => `<td>${footOf(c)}</td>`).join('')}</tr>`;
+  h += `<tr><td>Rasgos</td><td style="font-size:11px">${cur.traits.map(t => TRAIT_META[t]?.icon || t).join(' ') || '—'}</td>${rc.map(c => `<td style="font-size:11px">${(c.traits || []).map(t => TRAIT_META[t]?.icon || t).join(' ') || '—'}</td>`).join('')}</tr>`;
+  $('cmp').innerHTML = h;
+  drawRadar(rc);
+}
+function drawRadar(rc) {
+  const cv = $('radar'), g = cv.getContext('2d'), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2 + 6, R = 105;
+  g.clearRect(0, 0, W, H);
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 8, r = R * (Math.max(30, v) - 30) / 70; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  g.strokeStyle = '#16264a'; g.fillStyle = '#94a3b8'; g.font = '11px system-ui'; g.textAlign = 'center';
+  [0.25, 0.5, 0.75, 1].forEach(f => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4; const x = cx + Math.cos(a) * R * f, y = cy + Math.sin(a) * R * f; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.stroke(); });
+  STAT_KEYS.forEach((k, i) => { const a = -Math.PI / 2 + i * Math.PI / 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); g.fillText(STAT_NAMES[k].slice(0, 3).toUpperCase(), cx + Math.cos(a) * (R + 17), cy + Math.sin(a) * (R + 17) + 4); });
+  const poly = (o, col, fill) => { g.beginPath(); STAT_KEYS.forEach((k, i) => { const [x, y] = pt(i, o[k]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.strokeStyle = col; g.lineWidth = 2; if (fill) { g.fillStyle = col + '33'; g.fill(); } g.stroke(); };
+  rc.forEach((c, i) => poly(c, REF_COLORS[i], false)); poly(cur, '#ffffff', true);
+}
+function renderSimilar() {
+  const grp = p => (POS_META[p] || {}).group;
+  const list = Object.values(characterDB).filter(c => c.id !== cur.id && !c.id.startsWith('__') && STAT_KEYS.every(k => typeof c[k] === 'number')).map(c => {
+    let d = Math.sqrt(STAT_KEYS.reduce((s, k) => s + (c[k] - cur[k]) ** 2, 0)); if (grp(c.pos) !== grp(cur.pos)) d += 18; return { c, d };
+  }).sort((a, b) => a.d - b.d).slice(0, 7);
+  $('similar').innerHTML = list.map(({ c, d }) => `<div class="sim"><span>${cardTier(c.grl).icon} <b>${c.name}</b> <span class="hint">${c.pos} · GRL ${c.grl} · dist ${d.toFixed(0)}</span></span><button class="sm" data-add="${c.id}">Comparar</button></div>`).join('');
+  $('similar').querySelectorAll('[data-add]').forEach(b => b.onclick = () => addRef(b.dataset.add));
+}
+function addRef(id) { if (!refs.includes(id)) { if (refs.length >= 5) refs.shift(); refs.push(id); } renderCompare(); }
+$('btnAddRef').onclick = () => addRef($('selRef').value);
+$('btnBase').onclick = () => {
+  const c = refChar(refs[0] || $('selRef').value); if (!c) return;
+  const keep = { id: cur.id, name: cur.name, short: cur.short, num: cur.num, nat: cur.nat };
+  cur = Object.assign(blank(), JSON.parse(JSON.stringify(c)), keep); if (!keep.name) { cur.id = ''; }
+  cur.hairShape = c.hairShape || (typeof HAIR_SHAPE_BY_ID !== 'undefined' && HAIR_SHAPE_BY_ID[c.id]) || '';
+  sync(); toast('Plantilla: ' + c.name);
+};
+
+// ---------- Cargar / nuevo / guardar ----------
+$('btnNew').onclick = () => { cur = blank(); idTouched = false; $('fShort').dataset.t = ''; sync(); };
+$('btnLoad').onclick = () => {
+  const c = characterDB[$('selLoad').value]; if (!c) return;
+  cur = Object.assign(blank(), JSON.parse(JSON.stringify(c)));
+  cur.hairShape = c.hairShape || (typeof HAIR_SHAPE_BY_ID !== 'undefined' && HAIR_SHAPE_BY_ID[c.id]) || '';
+  cur.traits = (c.traits || []).slice(); idTouched = true; $('fShort').dataset.t = 1; sync(); toast('Cargado: ' + c.name);
+};
+function clean(c) {
+  const o = { id: c.id, name: c.name, short: c.short, num: c.num, isGK: !!c.isGK, nat: c.nat, pos: c.pos, skin: c.skin, hair: c.hair, hairSecondary: c.hairSecondary || null, hairStyle: c.hairStyle || 'solid' };
+  if (c.hairShape) o.hairShape = c.hairShape;
+  o.traits = c.traits.slice(); STAT_KEYS.forEach(k => o[k] = c[k]); o.grl = c.grl; o.L_leg = c.L_leg; o.R_leg = c.R_leg;
+  return o;
+}
+$('btnSave').onclick = () => {
+  if (!cur.name.trim()) return toast('Falta el nombre');
+  if (!cur.id) cur.id = slug(cur.name); if (!cur.id) return toast('ID inválido');
+  if (!cur.short) cur.short = cur.name.slice(0, 3).toUpperCase();
+  mine[cur.id] = clean(cur); persist(); characterDB[cur.id] = Object.assign(characterDB[cur.id] || {}, mine[cur.id]);
+  fillRefSelect(); renderMine(); renderSimilar(); toast('Guardado en tu lista: ' + cur.name);
+};
+function renderMine() {
+  const ids = Object.keys(mine);
+  $('mine').innerHTML = ids.length ? ids.map(id => { const c = mine[id]; return `<div class="sim"><span>${cardTier(c.grl).icon} <b>${c.name}</b> <span class="hint">${c.pos} · ${c.grl}${BASE_IDS.has(id) ? ' · edita uno existente' : ''}</span></span><span class="row"><button class="sm" data-ed="${id}">Editar</button><button class="sm danger" data-del="${id}">✕</button></span></div>`; }).join('') : '<span class="hint">Aún no hay personajes guardados.</span>';
+  $('mine').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const c = mine[b.dataset.ed]; cur = Object.assign(blank(), JSON.parse(JSON.stringify(c))); cur.traits = (c.traits || []).slice(); idTouched = true; $('fShort').dataset.t = 1; sync(); });
+  $('mine').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (!confirm('¿Quitar de tu lista? (si ya estaba en el archivo del juego, desaparece al exportar)')) return; delete mine[b.dataset.del]; persist(); renderMine(); });
+}
+
+// ---------- Naciones ----------
+$('btnNat').onclick = () => $('mNat').classList.add('show');
+$('nClose').onclick = () => $('mNat').classList.remove('show');
+$('nGo').onclick = () => {
+  const code = $('nCode').value.trim().toUpperCase(), name = $('nName').value.trim(), flag = $('nFlag').value.trim();
+  if (!/^[A-Z]{2,4}$/.test(code) || !name) return toast('Código y nombre requeridos');
+  myNations[code] = { name, flag: flag || '🏳️' }; NATIONS[code] = myNations[code]; persist(); fillNations(); cur.nat = code; $('fNat').value = code; $('mNat').classList.remove('show'); sync(); toast('Nación agregada');
+};
+
+// ---------- Exportar ----------
+function exportText() {
+  const chars = {}; Object.keys(mine).forEach(id => chars[id] = clean(Object.assign(blank(), mine[id], { traits: (mine[id].traits || []).slice() })));
+  const body = Object.entries(chars).map(([id, c]) => `    ${JSON.stringify(id)}: ${JSON.stringify(c)}`).join(',\n');
+  return `// personajes-custom.js — Personajes creados/editados con creador-personajes.html (no edites a mano; el creador lo regenera)
+const CUSTOM_NATIONS = ${JSON.stringify(myNations)};
+const CUSTOM_CHARACTERS = {
+${body}
+};
+Object.assign(NATIONS, CUSTOM_NATIONS);
+Object.keys(CUSTOM_CHARACTERS).forEach(id => { characterDB[id] = Object.assign(characterDB[id] || {}, CUSTOM_CHARACTERS[id]); });
+`;
+}
+$('btnExport').onclick = () => { $('xText').value = exportText(); $('mExport').classList.add('show'); };
+$('xClose').onclick = () => $('mExport').classList.remove('show');
+$('xCopy').onclick = () => { $('xText').select(); try { document.execCommand('copy'); toast('Copiado'); } catch (_) { toast('No se pudo copiar'); } };
+const dl = (name, txt, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type })); a.download = name; a.click(); };
+$('xDown').onclick = () => dl('personajes-custom.js', $('xText').value, 'text/javascript');
+$('xJson').onclick = () => dl('personajes.json', JSON.stringify({ nations: myNations, characters: mine }, null, 2), 'application/json');
+$('xDisk').onclick = async () => {
+  if (!window.showDirectoryPicker) return toast('Tu navegador no permite escribir carpetas: usa Descargar .js');
+  try {
+    const root = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const js = await root.getDirectoryHandle('js');
+    const fh = await js.getFileHandle('personajes-custom.js', { create: true });
+    const w = await fh.createWritable(); await w.write($('xText').value); await w.close();
+    toast('Guardado en js/personajes-custom.js');
+  } catch (e) { toast(e.name === 'AbortError' ? 'Cancelado' : 'No se pudo guardar: ' + e.message); }
+};
+
+// ---------- Vista 3D ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('view3d'), antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+scene.add(new THREE.AmbientLight(0xdbeafe, 0.8));
+const kl = new THREE.DirectionalLight(0xffffff, 0.9); kl.position.set(6, 10, 9); scene.add(kl);
+let model3d = null, t3 = 0, pending = 0;
+function schedule3D() { clearTimeout(pending); pending = setTimeout(rebuild3D, 140); }
+function rebuild3D() {
+  if (model3d) scene.remove(model3d.root);
+  const c = Object.assign({}, cur, { id: '__tmp', hairShape: cur.hairShape || undefined, traits: cur.traits });
+  try { model3d = buildPlayer3DMesh({ charData: c, isGK: !!cur.isGK, team: 'blue' }); [model3d.labelSprite, model3d.activeRing, model3d.dribbleRing, model3d.aimArrow].forEach(o => { if (o) o.visible = false; }); } catch (e) { console.warn(e); }
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const cv = $('view3d'), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w * renderer.getPixelRatio()) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  if (model3d) { t3 += 0.012; model3d.root.rotation.y = Math.sin(t3) * 0.9; }
+  camera.position.set(0, 3.0, 11.5); camera.lookAt(0, 1.7, 0);
+  renderer.render(scene, camera);
+}
+
+// ---------- Inicio ----------
+const BASE_IDS = new Set(Object.keys(characterDB).filter(id => !(id in CUSTOM_CHARACTERS)));
+buildStatic(); fillRefSelect(); renderMine(); fitModel();
+cur = blank(); sync(); loop();
+window.__creador = { get cur() { return cur; }, set(o) { Object.assign(cur, o); sync(); }, addRef, model: () => model, exportText };
+})();
+</script>
+</body>
+</html>
